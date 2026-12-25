@@ -52,6 +52,7 @@ public class Booking {
     public Long getId() { return id; } public String getCode() { return code; } public Room getRoom() { return room; }
     public User getUser() { return user; } public String getGuestName() { return guestName; }
     public String getGuestPhone() { return guestPhone; } public String getGuestEmail() { return guestEmail; }
+    public BookingSource getSource() { return source; }
     public RoomType getRoomType() { return roomType; } public int getGuestCount() { return guestCount; }
     public long getTotalRoomAmount() { return totalRoomAmount; } public long getDepositAmount() { return depositAmount; }
     public LocalDateTime getHoldExpiresAt() { return holdExpiresAt; } public String getNote() { return note; }
@@ -69,10 +70,12 @@ public class Booking {
     public void setGuestCount(int v) { guestCount = v; } public void setNote(String v) { note = v; }
     public void setGuestName(String v) { guestName = v; } public void setGuestPhone(String v) { guestPhone = v; }
     public void setGuestEmail(String v) { guestEmail = v; }
+    public void setCreatedBy(User v) { createdBy = v; }
     public void setHoldExpiresAt(LocalDateTime v) { holdExpiresAt = v; }
     public void setIdDocumentNote(String v) { idDocumentNote = v; }
     public void setCheckedInAt(LocalDateTime v) { checkedInAt = v; }
     public void setCheckedOutAt(LocalDateTime v) { checkedOutAt = v; }
+    public void changeRoom(Room v) { room = v; }
     public void setRefundEligibleAmount(long v) { refundEligibleAmount = v; }
     public void setRefundCheckNeeded(boolean v) { refundCheckNeeded = v; }
     public void changeStatus(BookingStatus v) { status = v; }

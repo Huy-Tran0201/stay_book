@@ -4,21 +4,32 @@ import com.staybook.staybook.booking.*;
 import com.staybook.staybook.payment.PaymentRepository;
 import com.staybook.staybook.payment.SurchargeRepository;
 import com.staybook.staybook.payment.PaymentService;
+import com.staybook.staybook.payment.PaymentMethod;
 import com.staybook.staybook.room.RoomTypeRepository;
+import com.staybook.staybook.room.AvailabilityResult;
+import com.staybook.staybook.room.AvailabilityService;
+import com.staybook.staybook.pricing.PricingService;
+import com.staybook.staybook.setting.SettingRepository;
 import com.staybook.staybook.user.User;
 import com.staybook.staybook.user.UserRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
+import jakarta.validation.Valid;
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -36,12 +47,17 @@ public class StaffController {
     private final BookingService bookingService;
     private final UserRepository users;
     private final Clock clock;
+    private final AvailabilityService availabilityService;
+    private final PricingService pricingService;
+    private final SettingRepository settings;
+    private final MessageSource messageSource;
 
     public StaffController(BookingRepository bookings, BookingNightRepository nights,
             BookingEventRepository events, RoomTypeRepository roomTypes,
             PaymentRepository payments, SurchargeRepository surcharges,
             PaymentService paymentService, BookingService bookingService,
-            UserRepository users, Clock clock) {
+            UserRepository users, Clock clock, AvailabilityService availabilityService,
+            PricingService pricingService, SettingRepository settings, MessageSource messageSource) {
         this.bookings = bookings;
         this.nights = nights;
         this.events = events;
@@ -52,6 +68,10 @@ public class StaffController {
         this.bookingService = bookingService;
         this.users = users;
         this.clock = clock;
+        this.availabilityService = availabilityService;
+        this.pricingService = pricingService;
+        this.settings = settings;
+        this.messageSource = messageSource;
     }
 
     @GetMapping("/staff/today")
@@ -106,11 +126,69 @@ public class StaffController {
     }
 
     @GetMapping("/staff/bookings/{code}")
-    public String bookingDetail(@PathVariable String code, Model model) {
+    public String bookingDetail(@PathVariable String code, Authentication auth, Model model) {
         Booking booking = bookings.findByCode(code)
             .orElseThrow(() -> new com.staybook.staybook.common.exception.ResourceNotFoundException("Không tìm thấy đặt phòng."));
         populateDetail(model, booking);
+        model.addAttribute("availableRoomsForChange", bookingService.availableRoomsForChange(code, currentUser(auth)));
         return "staff/booking-detail";
+    }
+
+    @GetMapping("/staff/bookings/new")
+    public String newBooking(@RequestParam(required = false) Long roomTypeId,
+            @RequestParam(required = false) LocalDate checkIn,
+            @RequestParam(required = false) LocalDate checkOut,
+            @RequestParam(required = false) Integer guests, Model model) {
+        LocalDate arrival = checkIn == null ? LocalDate.now(clock) : checkIn;
+        BookingForm form = new BookingForm();
+        form.setRoomTypeId(roomTypeId);
+        form.setCheckInDate(arrival);
+        form.setCheckOutDate(checkOut == null ? arrival.plusDays(1) : checkOut);
+        form.setGuestCount(guests == null ? 1 : guests);
+        populateNewBooking(form, model);
+        return "staff/booking-new";
+    }
+
+    @PostMapping("/staff/bookings/new")
+    public String createStaffBooking(@Valid @ModelAttribute("form") BookingForm form, BindingResult errors,
+            @RequestParam(defaultValue = "false") boolean collectDepositNow,
+            @RequestParam(required = false) Long depositReceived,
+            @RequestParam(required = false) PaymentMethod depositMethod,
+            Authentication auth, Model model, RedirectAttributes redirectAttributes) {
+        if (errors.hasErrors()) {
+            populateNewBooking(form, model);
+            return "staff/booking-new";
+        }
+        if (collectDepositNow && (depositReceived == null || depositMethod == null)) {
+            model.addAttribute("message", messageSource.getMessage(
+                "staff.booking.new.deposit-required", null, Locale.forLanguageTag("vi")));
+            populateNewBooking(form, model);
+            return "staff/booking-new";
+        }
+        try {
+            Booking booking = bookingService.createBooking(form, null, currentUser(auth),
+                collectDepositNow ? depositReceived : null, collectDepositNow ? depositMethod : null);
+            redirectAttributes.addFlashAttribute("successMessage", messageSource.getMessage(
+                "staff.booking.new.created", null, Locale.forLanguageTag("vi")));
+            return "redirect:/staff/bookings/" + booking.getCode();
+        } catch (BusinessException ex) {
+            model.addAttribute("message", ex.getMessage());
+            populateNewBooking(form, model);
+            return "staff/booking-new";
+        }
+    }
+
+    @PostMapping("/staff/bookings/{code}/change-room")
+    public String changeRoom(@PathVariable String code, @RequestParam Long roomId,
+            Authentication auth, RedirectAttributes redirectAttributes) {
+        try {
+            bookingService.changeRoom(code, roomId, currentUser(auth));
+            redirectAttributes.addFlashAttribute("successMessage", messageSource.getMessage(
+                "staff.booking.change-room.success", null, Locale.forLanguageTag("vi")));
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/staff/bookings/" + code;
     }
 
     @PostMapping("/staff/bookings/{code}/confirm-deposit")
@@ -254,6 +332,63 @@ public class StaffController {
         model.addAttribute("canNoShow", booking.getStatus() == BookingStatus.CONFIRMED && !now.isBefore(booking.getCheckInDate().plusDays(1).atStartOfDay()));
         model.addAttribute("guestCancelRefund", bookingService.previewCancelRefund(booking, CancelCause.GUEST_REQUEST));
         model.addAttribute("facilityCancelRefund", bookingService.previewCancelRefund(booking, CancelCause.FACILITY_CANCEL));
+    }
+
+    private void populateNewBooking(BookingForm form, Model model) {
+        LocalDate today = LocalDate.now(clock);
+        boolean validSearch = form.getCheckInDate() != null && form.getCheckOutDate() != null
+            && !form.getCheckInDate().isBefore(today) && form.getCheckInDate().isBefore(form.getCheckOutDate())
+            && !form.getCheckOutDate().isAfter(form.getCheckInDate().plusDays(30))
+            && form.getGuestCount() > 0;
+        List<AvailabilityResult> results = validSearch
+            ? availabilityService.findAvailable(form.getCheckInDate(), form.getCheckOutDate(), form.getGuestCount())
+            : List.of();
+        model.addAttribute("form", form);
+        model.addAttribute("results", results);
+        model.addAttribute("paymentMethods", PaymentMethod.values());
+        if (!validSearch) {
+            model.addAttribute("searchMessage", messageSource.getMessage(
+                "staff.booking.search.invalid", null, Locale.forLanguageTag("vi")));
+            return;
+        }
+        AvailabilityResult selected = results.stream()
+            .filter(result -> result.roomType().getId().equals(form.getRoomTypeId()))
+            .findFirst().orElse(null);
+        if (form.getRoomTypeId() != null && selected == null) {
+            model.addAttribute("message", messageSource.getMessage(
+                "staff.booking.search.unavailable", null, Locale.forLanguageTag("vi")));
+        }
+        if (selected != null) {
+            model.addAttribute("selectedRoomType", selected.roomType());
+            model.addAttribute("pricing", pricingService.calculate(selected.roomType(),
+                form.getCheckInDate(), form.getCheckOutDate()));
+            int refundHours = settingInteger("refund.hours", 48);
+            LocalTime checkInTime = settingTime("checkin.time", LocalTime.of(14, 0));
+            model.addAttribute("refundHours", refundHours);
+            model.addAttribute("checkinTime", checkInTime);
+            model.addAttribute("nearCheckIn", LocalDateTime.now(clock).plusHours(refundHours)
+                .isAfter(form.getCheckInDate().atTime(checkInTime)));
+        }
+    }
+
+    private int settingInteger(String key, int fallback) {
+        return settings.findByKey(key).map(setting -> {
+            try {
+                return Integer.parseInt(setting.getValue());
+            } catch (NumberFormatException exception) {
+                throw new BusinessException("Cấu hình " + key + " không hợp lệ.");
+            }
+        }).orElse(fallback);
+    }
+
+    private LocalTime settingTime(String key, LocalTime fallback) {
+        return settings.findByKey(key).map(setting -> {
+            try {
+                return LocalTime.parse(setting.getValue());
+            } catch (java.time.format.DateTimeParseException exception) {
+                throw new BusinessException("Cấu hình " + key + " không hợp lệ.");
+            }
+        }).orElse(fallback);
     }
 
     private User currentUser(Authentication auth) {

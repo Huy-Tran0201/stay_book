@@ -1,7 +1,11 @@
 package com.staybook.staybook.booking;
 
+import com.staybook.staybook.audit.AuditLogRepository;
 import com.staybook.staybook.payment.*;
+import com.staybook.staybook.pricing.PricingService;
 import com.staybook.staybook.room.*;
+import com.staybook.staybook.setting.Setting;
+import com.staybook.staybook.setting.SettingRepository;
 import com.staybook.staybook.user.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,10 +19,13 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -36,6 +43,10 @@ class StaffBookingEndpointsIntegrationTest {
     @Autowired private BookingRepository bookingRepository;
     @Autowired private PaymentRepository paymentRepository;
     @Autowired private SurchargeRepository surchargeRepository;
+    @Autowired private SettingRepository settingRepository;
+    @Autowired private PricingService pricingService;
+    @Autowired private BookingEventRepository eventRepository;
+    @Autowired private AuditLogRepository auditLogRepository;
 
     private User staff;
     private User guest;
@@ -52,18 +63,200 @@ class StaffBookingEndpointsIntegrationTest {
                 userRepository.save(new User("Guest Test", GUEST_EMAIL, "0903334444",
                         "hash", Role.GUEST, UserStatus.ACTIVE, LocalDateTime.now()))
         );
+        ensureSetting("deposit.percent", "30");
+        ensureSetting("hold.minutes", "30");
+        ensureSetting("refund.hours", "48");
+        ensureSetting("max.pending.per.guest", "3");
 
         roomType = roomTypeRepository.save(new RoomType("Deluxe Endpoint Test", 3, 800_000L, RoomTypeStatus.ACTIVE));
-        room = roomRepository.save(new Room("EP" + (System.nanoTime() % 10000), 2, roomType, RoomStatus.ACTIVE));
+        room = roomRepository.save(new Room(nextTestId("EP"), 2, roomType, RoomStatus.ACTIVE));
     }
 
     private Booking createBooking(BookingStatus status, LocalDate checkIn, LocalDate checkOut) {
-        String code = "BK-EP-" + (System.nanoTime() % 100000);
+        return createBooking(status, checkIn, checkOut, room);
+    }
+
+    private Booking createBooking(BookingStatus status, LocalDate checkIn, LocalDate checkOut, Room assignedRoom) {
+        String code = nextTestId("BK-EP-");
         Booking booking = new Booking(code, "Khach Test", "0909998888",
-                roomType, room, checkIn, checkOut, 2_560_000L, 768_000L,
+                roomType, assignedRoom, checkIn, checkOut, 2_560_000L, 768_000L,
                 status, BookingSource.GUEST_ONLINE, LocalDateTime.now());
         booking.setUser(guest);
         return bookingRepository.save(booking);
+    }
+
+    private void ensureSetting(String key, String value) {
+        settingRepository.findByKey(key).orElseGet(() -> settingRepository.save(new Setting(key, value)));
+    }
+
+    private String nextTestId(String prefix) {
+        return prefix + Long.toUnsignedString(System.nanoTime(), 36);
+    }
+
+    @Test
+    @DisplayName("Tìm phòng hộ hiển thị kết quả và biểu mẫu khách")
+    @WithMockUser(username = STAFF_EMAIL, roles = "STAFF")
+    void staffBookingSearchRendersSelectedRoomForm() throws Exception {
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        mockMvc.perform(get("/staff/bookings/new")
+                        .param("roomTypeId", roomType.getId().toString())
+                        .param("checkIn", checkIn.toString())
+                        .param("checkOut", checkIn.plusDays(2).toString())
+                        .param("guests", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Thu cọc ngay tại quầy")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Tiền mặt")));
+    }
+
+    @Test
+    @DisplayName("Lễ tân đặt hộ tạo booking không gắn tài khoản và chặn đặt trùng phòng")
+    @WithMockUser(username = STAFF_EMAIL, roles = "STAFF")
+    void staffAssistedBookingHasNoGuestAccountAndPreventsOverlap() throws Exception {
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        LocalDate checkOut = checkIn.plusDays(2);
+
+        var response = mockMvc.perform(post("/staff/bookings/new").with(csrf())
+                        .param("roomTypeId", roomType.getId().toString())
+                        .param("checkInDate", checkIn.toString())
+                        .param("checkOutDate", checkOut.toString())
+                        .param("guestCount", "2")
+                        .param("guestName", "Nguyễn Văn Khách")
+                        .param("guestPhone", "0905556666"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        String code = response.getResponse().getRedirectedUrl()
+                .substring(response.getResponse().getRedirectedUrl().lastIndexOf('/') + 1);
+        Booking created = bookingRepository.findByCode(code).orElseThrow();
+        assertNull(created.getUser());
+        assertEquals(BookingSource.STAFF_ASSISTED, created.getSource());
+        assertEquals(BookingStatus.PENDING_DEPOSIT, created.getStatus());
+        assertEquals("Nguyễn Văn Khách", created.getGuestName());
+        assertEquals("0905556666", created.getGuestPhone());
+
+        mockMvc.perform(post("/staff/bookings/new").with(csrf())
+                        .param("roomTypeId", roomType.getId().toString())
+                        .param("checkInDate", checkIn.toString())
+                        .param("checkOutDate", checkOut.toString())
+                        .param("guestCount", "1")
+                        .param("guestName", "Khách thứ hai")
+                        .param("guestPhone", "0907778888"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("staff/booking-new"))
+                .andExpect(model().attributeExists("message"));
+        assertEquals(1, bookingRepository.findAll().stream()
+                .filter(booking -> booking.getRoomType().getId().equals(roomType.getId())
+                    && booking.getCheckInDate().equals(checkIn) && booking.getCheckOutDate().equals(checkOut))
+                .count());
+    }
+
+    @Test
+    @DisplayName("Lễ tân thu cọc ngay thì ghi DEPOSIT và xác nhận booking")
+    @WithMockUser(username = STAFF_EMAIL, roles = "STAFF")
+    void staffCanCollectDepositImmediately() throws Exception {
+        LocalDate checkIn = LocalDate.now().plusDays(7);
+        LocalDate checkOut = checkIn.plusDays(2);
+        long deposit = pricingService.calculate(roomType, checkIn, checkOut).depositAmount();
+
+        var response = mockMvc.perform(post("/staff/bookings/new").with(csrf())
+                        .param("roomTypeId", roomType.getId().toString())
+                        .param("checkInDate", checkIn.toString())
+                        .param("checkOutDate", checkOut.toString())
+                        .param("guestCount", "1")
+                        .param("guestName", "Khách thu cọc")
+                        .param("guestPhone", "0901234567")
+                        .param("collectDepositNow", "true")
+                        .param("depositReceived", Long.toString(deposit))
+                        .param("depositMethod", "CASH"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        String code = response.getResponse().getRedirectedUrl()
+                .substring(response.getResponse().getRedirectedUrl().lastIndexOf('/') + 1);
+        Booking created = bookingRepository.findByCode(code).orElseThrow();
+        assertEquals(BookingStatus.CONFIRMED, created.getStatus());
+        assertNull(created.getUser());
+        var depositPayment = paymentRepository.findByBookingIdOrderByRecordedAtAsc(created.getId()).stream()
+                .filter(payment -> payment.getType() == PaymentType.DEPOSIT)
+                .findFirst().orElseThrow();
+        assertEquals(deposit, depositPayment.getAmount());
+        assertEquals(PaymentMethod.CASH, depositPayment.getMethod());
+    }
+
+    @Test
+    @DisplayName("Từ chối thu cọc ngay nếu số tiền thấp hơn mức cọc đã tính")
+    @WithMockUser(username = STAFF_EMAIL, roles = "STAFF")
+    void staffCannotCollectInsufficientDeposit() throws Exception {
+        LocalDate checkIn = LocalDate.now().plusDays(7);
+        LocalDate checkOut = checkIn.plusDays(2);
+        long deposit = pricingService.calculate(roomType, checkIn, checkOut).depositAmount();
+
+        mockMvc.perform(post("/staff/bookings/new").with(csrf())
+                        .param("roomTypeId", roomType.getId().toString())
+                        .param("checkInDate", checkIn.toString())
+                        .param("checkOutDate", checkOut.toString())
+                        .param("guestCount", "1")
+                        .param("guestName", "Khách thu thiếu cọc")
+                        .param("guestPhone", "0901234567")
+                        .param("collectDepositNow", "true")
+                        .param("depositReceived", Long.toString(deposit - 1))
+                        .param("depositMethod", "CASH"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("staff/booking-new"))
+                .andExpect(model().attribute("message", "Số tiền nhận chưa đủ tiền cọc."));
+        assertTrue(bookingRepository.findAll().stream()
+                .noneMatch(booking -> booking.getGuestName().equals("Khách thu thiếu cọc")));
+    }
+
+    @Test
+    @DisplayName("Đổi phòng thành công, không đổi giá và giải phóng phòng cũ")
+    @WithMockUser(username = STAFF_EMAIL, roles = "STAFF")
+    void staffCanChangeRoomAndOldRoomBecomesAvailable() throws Exception {
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        LocalDate checkOut = checkIn.plusDays(3);
+        Room newRoom = roomRepository.save(new Room(nextTestId("EP"),
+                3, roomType, RoomStatus.ACTIVE));
+        Booking booking = createBooking(BookingStatus.CONFIRMED, checkIn, checkOut);
+        long originalPrice = booking.getTotalRoomAmount();
+        long auditCount = auditLogRepository.count();
+
+        mockMvc.perform(post("/staff/bookings/" + booking.getCode() + "/change-room").with(csrf())
+                        .param("roomId", newRoom.getId().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("successMessage", "Đã đổi phòng thành công."));
+
+        Booking changed = bookingRepository.findByCode(booking.getCode()).orElseThrow();
+        assertEquals(newRoom.getId(), changed.getRoom().getId());
+        assertEquals(originalPrice, changed.getTotalRoomAmount());
+        assertTrue(eventRepository.findByBookingIdOrderByAtAsc(changed.getId()).stream()
+                .anyMatch(event -> event.getReason().contains("Đổi phòng")));
+        assertEquals(auditCount + 1, auditLogRepository.count());
+        assertTrue(roomRepository.findAvailableRooms(roomType.getId(), checkIn, checkOut,
+                EnumSet.of(BookingStatus.PENDING_DEPOSIT, BookingStatus.AWAITING_CONFIRMATION,
+                    BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN)).stream()
+                .anyMatch(available -> available.getId().equals(room.getId())));
+        mockMvc.perform(get("/staff/bookings/" + booking.getCode()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Đổi phòng")));
+    }
+
+    @Test
+    @DisplayName("Từ chối đổi sang phòng cùng loại đang có booking chồng lấn")
+    @WithMockUser(username = STAFF_EMAIL, roles = "STAFF")
+    void staffCannotChangeToOverlappingRoom() throws Exception {
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        LocalDate checkOut = checkIn.plusDays(3);
+        Room occupiedRoom = roomRepository.save(new Room(nextTestId("EP"),
+                3, roomType, RoomStatus.ACTIVE));
+        Booking booking = createBooking(BookingStatus.CONFIRMED, checkIn, checkOut);
+        createBooking(BookingStatus.CONFIRMED, checkIn, checkOut, occupiedRoom);
+
+        mockMvc.perform(post("/staff/bookings/" + booking.getCode() + "/change-room").with(csrf())
+                        .param("roomId", occupiedRoom.getId().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("errorMessage",
+                    "Phòng được chọn không cùng loại hoặc không còn trống."));
+
+        Booking unchanged = bookingRepository.findByCode(booking.getCode()).orElseThrow();
+        assertEquals(room.getId(), unchanged.getRoom().getId());
     }
 
     @Test

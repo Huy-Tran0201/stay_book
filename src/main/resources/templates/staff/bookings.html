@@ -10,7 +10,10 @@
             <h1 class="h3 fw-bold mb-1 text-dark">Tra cứu đặt phòng</h1>
             <p class="text-muted small mb-0">Quản lý và tìm kiếm tất cả hồ sơ đặt phòng trong hệ thống</p>
         </div>
-        <a class="btn btn-outline-secondary btn-sm" th:href="@{/staff/today}">← Về bảng việc hôm nay</a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-primary btn-sm" th:href="@{/staff/bookings/new}" th:text="#{staff.booking.new.create}"></a>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/staff/today}">← Về bảng việc hôm nay</a>
+        </div>
     </div>
 
     <!-- Filter Card -->

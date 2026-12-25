@@ -8,6 +8,7 @@ import com.staybook.staybook.setting.SettingRepository;
 import com.staybook.staybook.user.User;
 import com.staybook.staybook.audit.AuditService;
 import com.staybook.staybook.payment.Payment;
+import com.staybook.staybook.payment.PaymentMethod;
 import com.staybook.staybook.payment.PaymentRepository;
 import com.staybook.staybook.payment.PaymentType;
 import com.staybook.staybook.common.exception.ResourceNotFoundException;
@@ -72,30 +73,103 @@ public class BookingService {
 
     @Transactional
     public Booking createBooking(BookingForm form, User user) {
-        if (form == null || user == null) throw new BusinessException("Thông tin đặt phòng không hợp lệ.");
+        return createBooking(form, user, user, null, null);
+    }
+
+    @Transactional
+    public Booking createBooking(BookingForm form, User user, User actor,
+            Long depositReceived, PaymentMethod depositMethod) {
+        if (form == null || actor == null) throw new BusinessException("Thông tin đặt phòng không hợp lệ.");
+        boolean staffAssisted = user == null;
+        if (staffAssisted) {
+            requireStaff(actor);
+        } else if (!Objects.equals(user.getId(), actor.getId())) {
+            throw new BusinessException("Bạn không có quyền tạo đặt phòng này.");
+        }
+        if ((!staffAssisted && (depositReceived != null || depositMethod != null))
+                || (depositReceived == null) != (depositMethod == null)) {
+            throw new BusinessException("Thông tin thu cọc không hợp lệ.");
+        }
         validateDates(form.getCheckInDate(), form.getCheckOutDate());
         RoomType roomType = roomTypeRepository.findByIdForUpdate(form.getRoomTypeId())
             .orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
         validateRequest(form, roomType);
-        long pendingLimit = setting("max.pending.per.guest", 3);
-        long current = bookingRepository.countByUserIdAndStatusIn(user.getId(),
-            EnumSet.of(BookingStatus.PENDING_DEPOSIT, BookingStatus.AWAITING_CONFIRMATION));
-        if (current >= pendingLimit) throw new BusinessException(
-            "Bạn đã có quá nhiều đặt phòng đang chờ. Vui lòng thanh toán hoặc hủy bớt đặt phòng đang chờ.");
+        if (user != null) {
+            long pendingLimit = setting("max.pending.per.guest", 3);
+            long current = bookingRepository.countByUserIdAndStatusIn(user.getId(),
+                EnumSet.of(BookingStatus.PENDING_DEPOSIT, BookingStatus.AWAITING_CONFIRMATION));
+            if (current >= pendingLimit) throw new BusinessException(
+                "Bạn đã có quá nhiều đặt phòng đang chờ. Vui lòng thanh toán hoặc hủy bớt đặt phòng đang chờ.");
+        }
         Room room = roomRepository.findAvailableRooms(roomType.getId(), form.getCheckInDate(),
                 form.getCheckOutDate(), HELD).stream().findFirst().orElseThrow(() -> new BusinessException(NO_ROOM));
         PricingResult pricing = pricingService.calculate(roomType, form.getCheckInDate(), form.getCheckOutDate());
+        if (depositReceived != null && depositReceived < pricing.depositAmount()) {
+            throw new BusinessException("Số tiền nhận chưa đủ tiền cọc.");
+        }
         LocalDateTime now = LocalDateTime.now(clock);
         Booking booking = new Booking(nextCode(now), form.getGuestName().trim(), form.getGuestPhone().trim(),
             roomType, room, form.getCheckInDate(), form.getCheckOutDate(), pricing.totalAmount(),
-            pricing.depositAmount(), BookingStatus.PENDING_DEPOSIT, BookingSource.GUEST_ONLINE, now);
+            pricing.depositAmount(), BookingStatus.PENDING_DEPOSIT,
+            staffAssisted ? BookingSource.STAFF_ASSISTED : BookingSource.GUEST_ONLINE, now);
         booking.setUser(user); booking.setGuestCount(form.getGuestCount()); booking.setGuestEmail(form.getGuestEmail());
         booking.setNote(form.getNote());
-        booking.setHoldExpiresAt(now.plusMinutes(setting("hold.minutes", 30)));
+        if (staffAssisted) booking.setCreatedBy(actor);
+        if (depositReceived == null) booking.setHoldExpiresAt(now.plusMinutes(setting("hold.minutes", 30)));
         booking = bookingRepository.save(booking);
         for (var night : pricing.nights()) nightRepository.save(new BookingNight(booking, night.date(), night.nightPrice()));
         eventRepository.save(new BookingEvent(booking, null, BookingStatus.PENDING_DEPOSIT,
-            user.getEmail(), "Tạo đặt phòng", now));
+            actor.getEmail(), "Tạo đặt phòng", now));
+        if (depositReceived != null) {
+            paymentService.confirmDeposit(booking.getCode(), depositReceived, depositMethod, actor);
+        }
+        return booking;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Room> availableRoomsForChange(String code, User staff) {
+        requireStaff(staff);
+        Booking booking = bookingRepository.findByCode(code)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đặt phòng."));
+        if (!EnumSet.of(BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN).contains(booking.getStatus())) {
+            return List.of();
+        }
+        LocalDate checkIn = booking.getCheckInDate().isAfter(LocalDate.now(clock))
+            ? booking.getCheckInDate() : LocalDate.now(clock);
+        if (!checkIn.isBefore(booking.getCheckOutDate())) return List.of();
+        return roomRepository.findAvailableRooms(booking.getRoomType().getId(), checkIn,
+            booking.getCheckOutDate(), HELD);
+    }
+
+    @Transactional
+    public Booking changeRoom(String code, Long roomId, User staff) {
+        requireStaff(staff);
+        Booking booking = bookingRepository.findByCodeForUpdate(code)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đặt phòng."));
+        if (!EnumSet.of(BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN).contains(booking.getStatus())) {
+            throw new BusinessException("Chỉ được đổi phòng cho đặt phòng đã xác nhận hoặc đang lưu trú.");
+        }
+        RoomType roomType = roomTypeRepository.findByIdForUpdate(booking.getRoomType().getId())
+            .orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
+        LocalDate checkIn = booking.getCheckInDate().isAfter(LocalDate.now(clock))
+            ? booking.getCheckInDate() : LocalDate.now(clock);
+        if (!checkIn.isBefore(booking.getCheckOutDate())) {
+            throw new BusinessException("Đặt phòng không còn đêm lưu trú để đổi phòng.");
+        }
+        Room room = roomRepository.findAvailableRooms(roomType.getId(), checkIn,
+                booking.getCheckOutDate(), HELD).stream()
+            .filter(candidate -> Objects.equals(candidate.getId(), roomId))
+            .findFirst()
+            .orElseThrow(() -> new BusinessException("Phòng được chọn không cùng loại hoặc không còn trống."));
+        String oldRoomNumber = booking.getRoom().getRoomNumber();
+        booking.changeRoom(room);
+        bookingRepository.save(booking);
+        LocalDateTime now = LocalDateTime.now(clock);
+        String detail = "Đổi phòng " + oldRoomNumber + " → " + room.getRoomNumber();
+        eventRepository.save(new BookingEvent(booking, booking.getStatus(), booking.getStatus(),
+            staff.getEmail(), detail, now));
+        auditService.record(staff, "CHANGE_ROOM", "BOOKING", booking.getId(),
+            "Đặt phòng " + booking.getCode() + ": " + detail);
         return booking;
     }
 
@@ -111,7 +185,8 @@ public class BookingService {
         LocalDateTime now = LocalDateTime.now(clock);
         boolean checkNeeded = booking.getStatus() == BookingStatus.AWAITING_CONFIRMATION;
         long refund = cancellationPolicy.refundEligibleAmount(
-            booking, now, setting("refund.hours", 48), recordedDepositAmount(booking));
+            booking, now, setting("refund.hours", 48), recordedDepositAmount(booking),
+            settingTime("checkin.time", LocalTime.of(14, 0)));
         BookingStatus old = booking.getStatus();
         booking.cancel(CancelCause.GUEST_REQUEST, reason, now, refund, checkNeeded);
         bookingRepository.save(booking);
@@ -141,7 +216,7 @@ public class BookingService {
         }
         return cancellationPolicy.refundEligibleAmount(
             booking, LocalDateTime.now(clock), setting("refund.hours", 48),
-            recordedDepositAmount(booking));
+            recordedDepositAmount(booking), settingTime("checkin.time", LocalTime.of(14, 0)));
     }
 
     @Transactional(readOnly = true)
@@ -155,7 +230,8 @@ public class BookingService {
             return cancellationPolicy.facilityCancelRefund(booking, recorded);
         }
         return cancellationPolicy.refundEligibleAmount(
-            booking, LocalDateTime.now(clock), setting("refund.hours", 48), recorded);
+            booking, LocalDateTime.now(clock), setting("refund.hours", 48), recorded,
+            settingTime("checkin.time", LocalTime.of(14, 0)));
     }
 
     private long recordedDepositAmount(Booking booking) {
@@ -260,7 +336,8 @@ public class BookingService {
         if (actualCause == CancelCause.FACILITY_CANCEL) {
             refund = cancellationPolicy.facilityCancelRefund(booking, recordedDeposit);
         } else {
-            refund = cancellationPolicy.refundEligibleAmount(booking, now, setting("refund.hours", 48), recordedDeposit);
+            refund = cancellationPolicy.refundEligibleAmount(booking, now, setting("refund.hours", 48),
+                recordedDeposit, settingTime("checkin.time", LocalTime.of(14, 0)));
         }
         boolean checkNeeded = booking.getStatus() == BookingStatus.AWAITING_CONFIRMATION && recordedDeposit == 0;
         String safeReason = (reason != null && !reason.isBlank()) ? reason.trim()
@@ -325,7 +402,9 @@ public class BookingService {
     private void validateRequest(BookingForm form, RoomType roomType) {
         if (form.getGuestCount() < 1 || form.getGuestCount() > roomType.getMaxGuests())
             throw new BusinessException("Số khách vượt quá sức chứa của loại phòng.");
-        LocalDateTime nearLimit = form.getCheckInDate().atTime(14, 0).minusHours(setting("refund.hours", 48));
+        LocalDateTime nearLimit = form.getCheckInDate()
+            .atTime(settingTime("checkin.time", LocalTime.of(14, 0)))
+            .minusHours(setting("refund.hours", 48));
         if (LocalDateTime.now(clock).isAfter(nearLimit) && !form.isNearCheckInConfirmed())
             throw new BusinessException("Đặt phòng này sẽ không được hoàn cọc nếu hủy.");
     }
@@ -333,6 +412,14 @@ public class BookingService {
         return settingRepository.findByKey(key).map(s -> {
             try { return Long.parseLong(s.getValue()); }
             catch (NumberFormatException e) { throw new BusinessException("Cấu hình " + key + " không hợp lệ."); }
+        }).orElse(fallback);
+    }
+    private LocalTime settingTime(String key, LocalTime fallback) {
+        return settingRepository.findByKey(key).map(setting -> {
+            try { return LocalTime.parse(setting.getValue()); }
+            catch (java.time.format.DateTimeParseException e) {
+                throw new BusinessException("Cấu hình " + key + " không hợp lệ.");
+            }
         }).orElse(fallback);
     }
     private String nextCode(LocalDateTime now) {

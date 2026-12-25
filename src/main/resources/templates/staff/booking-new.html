@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head(#{staff.booking.new.title})}"></head>
+<body>
+<nav th:replace="~{layout/main :: header}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 fw-bold mb-0" th:text="#{staff.booking.new.title}"></h1>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/staff/bookings}" th:text="#{staff.booking.new.back}"></a>
+    </div>
+    <div th:replace="~{layout/main :: flash}"></div>
+    <div th:if="${message}" class="alert alert-danger" th:text="${message}"></div>
+
+    <section class="card border-0 shadow-sm p-4 mb-4">
+        <h2 class="h5 fw-bold" th:text="#{staff.booking.new.search}"></h2>
+        <form class="row g-3 align-items-end" method="get" th:action="@{/staff/bookings/new}">
+            <div class="col-md-4">
+                <label class="form-label" for="searchCheckIn" th:text="#{staff.booking.new.check-in}"></label>
+                <input class="form-control" id="searchCheckIn" name="checkIn" type="date" th:value="${form.checkInDate}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="searchCheckOut" th:text="#{staff.booking.new.check-out}"></label>
+                <input class="form-control" id="searchCheckOut" name="checkOut" type="date" th:value="${form.checkOutDate}" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="searchGuests" th:text="#{staff.booking.new.guests}"></label>
+                <input class="form-control" id="searchGuests" name="guests" type="number" min="1" th:value="${form.guestCount}" required>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" type="submit" th:text="#{staff.booking.new.search-button}"></button>
+            </div>
+        </form>
+        <div th:if="${searchMessage}" class="alert alert-warning mt-3 mb-0" th:text="${searchMessage}"></div>
+        <div th:if="${results != null and #lists.isEmpty(results) and searchMessage == null}"
+             class="alert alert-info mt-3 mb-0" th:text="#{staff.booking.new.no-results}"></div>
+        <div class="row g-3 mt-1" th:if="${!#lists.isEmpty(results)}">
+            <div class="col-md-6" th:each="result : ${results}">
+                <div class="border rounded p-3 h-100">
+                    <h3 class="h6 fw-bold" th:text="${result.roomType.name}"></h3>
+                    <p class="small text-muted mb-2"
+                       th:text="#{staff.booking.new.available(${result.availableRoomCount}, ${result.roomType.maxGuests})}"></p>
+                    <p class="mb-2">
+                        <span th:text="#{staff.booking.new.total}"></span>
+                        <strong th:text="${#numbers.formatInteger(result.totalPrice, 1, 'POINT')} + ' ₫'"></strong>
+                    </p>
+                    <form method="get" th:action="@{/staff/bookings/new}">
+                        <input type="hidden" name="checkIn" th:value="${form.checkInDate}">
+                        <input type="hidden" name="checkOut" th:value="${form.checkOutDate}">
+                        <input type="hidden" name="guests" th:value="${form.guestCount}">
+                        <input type="hidden" name="roomTypeId" th:value="${result.roomType.id}">
+                        <button class="btn btn-outline-primary btn-sm" type="submit"
+                                th:text="#{staff.booking.new.select}"></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <form th:if="${selectedRoomType != null}" th:action="@{/staff/bookings/new}" th:object="${form}" method="post">
+        <input type="hidden" th:field="*{roomTypeId}">
+        <input type="hidden" th:field="*{checkInDate}">
+        <input type="hidden" th:field="*{checkOutDate}">
+        <input type="hidden" th:field="*{guestCount}">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <section class="card border-0 shadow-sm p-4">
+                    <h2 class="h5 fw-bold mb-3" th:text="#{staff.booking.new.guest}"></h2>
+                    <div class="mb-3">
+                        <label class="form-label" for="guestName" th:text="#{staff.booking.new.guest-name}"></label>
+                        <input class="form-control" id="guestName" th:field="*{guestName}" required maxlength="120">
+                        <div class="text-danger small" th:if="${#fields.hasErrors('guestName')}" th:errors="*{guestName}"></div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="guestPhone" th:text="#{staff.booking.new.guest-phone}"></label>
+                            <input class="form-control" id="guestPhone" th:field="*{guestPhone}" required maxlength="20">
+                            <div class="text-danger small" th:if="${#fields.hasErrors('guestPhone')}" th:errors="*{guestPhone}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="guestEmail" th:text="#{staff.booking.new.guest-email}"></label>
+                            <input class="form-control" id="guestEmail" th:field="*{guestEmail}" type="email" maxlength="160">
+                            <div class="text-danger small" th:if="${#fields.hasErrors('guestEmail')}" th:errors="*{guestEmail}"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="note" th:text="#{staff.booking.new.note}"></label>
+                        <textarea class="form-control" id="note" th:field="*{note}" rows="2" maxlength="500"></textarea>
+                    </div>
+                    <div th:if="${nearCheckIn}" class="alert alert-warning">
+                        <p class="mb-2" th:text="#{staff.booking.new.near-check-in(${refundHours}, ${checkinTime})}"></p>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="nearCheckInConfirmed"
+                                   th:field="*{nearCheckInConfirmed}" required>
+                            <label class="form-check-label" for="nearCheckInConfirmed"
+                                   th:text="#{staff.booking.new.near-check-in-confirm}"></label>
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="collectDepositNow"
+                               name="collectDepositNow" value="true">
+                        <label class="form-check-label fw-semibold" for="collectDepositNow"
+                               th:text="#{staff.booking.new.collect-deposit}"></label>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="depositReceived" th:text="#{staff.booking.new.deposit-received}"></label>
+                            <input class="form-control" id="depositReceived" name="depositReceived" type="number"
+                                   th:attr="min=${pricing.depositAmount}" th:value="${pricing.depositAmount}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="depositMethod" th:text="#{staff.booking.new.deposit-method}"></label>
+                            <select class="form-select" id="depositMethod" name="depositMethod">
+                                <option value="" th:text="#{staff.booking.new.choose-method}"></option>
+                                <option th:each="method : ${paymentMethods}" th:value="${method}"
+                                        th:text="#{${'payment.method.' + method.name()}}"></option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit" th:text="#{staff.booking.new.create}"></button>
+                </section>
+            </div>
+            <div class="col-lg-5">
+                <section class="card border-0 shadow-sm p-4">
+                    <h2 class="h5 fw-bold mb-3" th:text="${selectedRoomType.name}"></h2>
+                    <p class="text-muted small" th:text="#{staff.booking.new.stay(${form.checkInDate}, ${form.checkOutDate}, ${form.guestCount})}"></p>
+                    <ul class="list-group list-group-flush mb-3">
+                        <li class="list-group-item d-flex justify-content-between px-0"
+                            th:each="night : ${pricing.nights}">
+                            <span th:text="${night.date}"></span>
+                            <strong th:text="${#numbers.formatInteger(night.nightPrice, 1, 'POINT')} + ' ₫'"></strong>
+                        </li>
+                    </ul>
+                    <div class="d-flex justify-content-between">
+                        <span th:text="#{staff.booking.new.total}"></span>
+                        <strong th:text="${#numbers.formatInteger(pricing.totalAmount, 1, 'POINT')} + ' ₫'"></strong>
+                    </div>
+                    <div class="d-flex justify-content-between text-primary mt-2">
+                        <span th:text="#{staff.booking.new.required-deposit}"></span>
+                        <strong th:text="${#numbers.formatInteger(pricing.depositAmount, 1, 'POINT')} + ' ₫'"></strong>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

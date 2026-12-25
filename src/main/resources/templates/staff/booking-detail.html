@@ -79,6 +79,28 @@
                 </dl>
             </div>
 
+            <div class="card p-4 border-0 shadow-sm mb-4"
+                 th:if="${booking.status.name() == 'CONFIRMED' or booking.status.name() == 'CHECKED_IN'}">
+                <h2 class="h5 fw-bold mb-3" th:text="#{staff.booking.change-room.title}"></h2>
+                <p class="small text-muted" th:text="#{staff.booking.change-room.description}"></p>
+                <p class="alert alert-info py-2" th:if="${#lists.isEmpty(availableRoomsForChange)}"
+                   th:text="#{staff.booking.change-room.none}"></p>
+                <form th:if="${!#lists.isEmpty(availableRoomsForChange)}"
+                      th:action="@{/staff/bookings/{code}/change-room(code=${booking.code})}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <label class="form-label small fw-semibold" for="changeRoomId"
+                           th:text="#{staff.booking.change-room.select}"></label>
+                    <div class="input-group">
+                        <select class="form-select" id="changeRoomId" name="roomId" required>
+                            <option th:each="roomOption : ${availableRoomsForChange}" th:value="${roomOption.id}"
+                                    th:text="#{staff.booking.change-room.room(${roomOption.roomNumber})}"></option>
+                        </select>
+                        <button class="btn btn-outline-primary" type="submit"
+                                th:text="#{staff.booking.change-room.submit}"></button>
+                    </div>
+                </form>
+            </div>
+
             <!-- Nights Table -->
             <div class="card p-4 border-0 shadow-sm mb-4" style="border: 1px solid var(--sb-border) !important;">
                 <h2 class="h5 fw-bold mb-3 text-dark">Bảng kê các đêm</h2>
