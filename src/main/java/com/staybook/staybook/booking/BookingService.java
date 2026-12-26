@@ -16,13 +16,13 @@ import com.staybook.staybook.common.util.MoneyFormat;
 import com.staybook.staybook.payment.PaymentLedger;
 import com.staybook.staybook.payment.PaymentService;
 import com.staybook.staybook.user.Role;
+import com.staybook.staybook.notification.EmailService;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.scheduling.annotation.Scheduled;
 
 @Service
 public class BookingService {
@@ -43,6 +43,7 @@ public class BookingService {
     private final PaymentRepository paymentRepository;
     private final BookingStateMachine stateMachine;
     private final PaymentService paymentService;
+    private final EmailService emailService;
 
     @Autowired
     public BookingService(BookingRepository bookingRepository, BookingNightRepository nightRepository,
@@ -50,7 +51,7 @@ public class BookingService {
             RoomRepository roomRepository, PricingService pricingService,
             SettingRepository settingRepository, Clock clock, AuditService auditService,
             PaymentRepository paymentRepository, BookingStateMachine stateMachine,
-            PaymentService paymentService) {
+            PaymentService paymentService, EmailService emailService) {
         this.bookingRepository = bookingRepository; this.nightRepository = nightRepository;
         this.eventRepository = eventRepository; this.roomTypeRepository = roomTypeRepository;
         this.roomRepository = roomRepository; this.pricingService = pricingService;
@@ -60,15 +61,7 @@ public class BookingService {
         this.paymentRepository = paymentRepository;
         this.stateMachine = stateMachine;
         this.paymentService = paymentService;
-    }
-
-    public BookingService(BookingRepository bookingRepository, BookingNightRepository nightRepository,
-            BookingEventRepository eventRepository, RoomTypeRepository roomTypeRepository,
-            RoomRepository roomRepository, PricingService pricingService,
-            SettingRepository settingRepository, Clock clock, AuditService auditService,
-            PaymentRepository paymentRepository) {
-        this(bookingRepository, nightRepository, eventRepository, roomTypeRepository, roomRepository,
-             pricingService, settingRepository, clock, auditService, paymentRepository, null, null);
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -120,6 +113,7 @@ public class BookingService {
         for (var night : pricing.nights()) nightRepository.save(new BookingNight(booking, night.date(), night.nightPrice()));
         eventRepository.save(new BookingEvent(booking, null, BookingStatus.PENDING_DEPOSIT,
             actor.getEmail(), "Tạo đặt phòng", now));
+        emailService.sendBookingReceived(booking);
         if (depositReceived != null) {
             paymentService.confirmDeposit(booking.getCode(), depositReceived, depositMethod, actor);
         }
@@ -192,6 +186,7 @@ public class BookingService {
         bookingRepository.save(booking);
         eventRepository.save(new BookingEvent(booking, old, BookingStatus.CANCELLED,
             user.getEmail(), reason, now));
+        emailService.sendBookingCancelled(booking);
         auditService.record(user, "CANCEL_BOOKING",
             "Hủy đặt phòng " + booking.getCode() + ", số tiền dự kiến hoàn " + refund + " đồng");
         return booking;
@@ -264,6 +259,7 @@ public class BookingService {
             "Hết hạn giữ chỗ",
             now
         ));
+        emailService.sendBookingExpired(booking);
         return true;
     }
 
@@ -347,6 +343,7 @@ public class BookingService {
         bookingRepository.save(booking);
         auditService.record(staff, "CANCEL_BOOKING", "BOOKING", booking.getId(),
             "Lễ tân hủy đặt phòng " + booking.getCode() + " do " + (actualCause == CancelCause.FACILITY_CANCEL ? "cơ sở hủy" : "khách yêu cầu") + ", số tiền cần hoàn: " + refund + " đồng");
+        emailService.sendBookingCancelled(booking);
         return booking;
     }
 

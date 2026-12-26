@@ -10,6 +10,7 @@ import com.staybook.staybook.common.exception.BusinessException;
 import com.staybook.staybook.common.exception.ResourceNotFoundException;
 import com.staybook.staybook.user.Role;
 import com.staybook.staybook.user.User;
+import com.staybook.staybook.notification.EmailService;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
@@ -24,16 +25,18 @@ public class PaymentService {
     private final BookingStateMachine stateMachine;
     private final AuditService auditService;
     private final Clock clock;
+    private final EmailService emailService;
 
     public PaymentService(PaymentRepository paymentRepository, SurchargeRepository surchargeRepository,
             BookingRepository bookingRepository, BookingStateMachine stateMachine,
-            AuditService auditService, Clock clock) {
+            AuditService auditService, Clock clock, EmailService emailService) {
         this.paymentRepository = paymentRepository;
         this.surchargeRepository = surchargeRepository;
         this.bookingRepository = bookingRepository;
         this.stateMachine = stateMachine;
         this.auditService = auditService;
         this.clock = clock;
+        this.emailService = emailService;
     }
 
     @Transactional(readOnly = true)
@@ -83,6 +86,7 @@ public class PaymentService {
 
         recordPayment(booking, PaymentType.DEPOSIT, amount, method, "Xác nhận tiền cọc", actor);
         stateMachine.transition(booking, BookingStatus.CONFIRMED, actor.getEmail(), "Lễ tân xác nhận tiền cọc");
+        emailService.sendDepositConfirmed(booking);
         return booking;
     }
 
@@ -101,6 +105,7 @@ public class PaymentService {
         bookingRepository.save(booking);
         auditService.record(actor, "REJECT_DEPOSIT", "BOOKING", booking.getId(),
             "Từ chối cọc cho đặt phòng " + booking.getCode() + ": " + safeReason);
+        emailService.sendBookingCancelled(booking);
         return booking;
     }
 

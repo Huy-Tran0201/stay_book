@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<main>
+    <h1 th:text="${email.title}">Thông báo đặt phòng</h1>
+    <p th:text="#{email.booking.greeting(${email.guestName})}">Kính gửi quý khách,</p>
+    <p th:text="${email.message}"></p>
+    <p><strong th:text="#{email.booking.code-label}">Mã đặt phòng</strong>: <span th:text="${email.code}"></span></p>
+    <p><strong th:text="#{email.booking.check-in-label}">Ngày nhận phòng</strong>: <span th:text="${email.checkIn}"></span></p>
+    <p><strong th:text="#{email.booking.check-out-label}">Ngày trả phòng</strong>: <span th:text="${email.checkOut}"></span></p>
+    <p><strong th:text="#{email.booking.total-label}">Tổng tiền phòng</strong>: <span th:text="${email.total}"></span></p>
+    <p th:text="#{email.booking.policy(${email.policy})}"></p>
+    <p th:if="${email.holdExpiresAt != null}" th:text="#{email.booking.hold-expiry(${email.holdExpiresAt})}"></p>
+    <p th:if="${email.refundAmount != null}" th:text="#{email.booking.refund(${email.refundAmount})}"></p>
+    <p th:text="#{email.booking.footer}"></p>
+</main>
+</body>
+</html>

@@ -10,6 +10,7 @@ import com.staybook.staybook.payment.PaymentService;
 import com.staybook.staybook.payment.PaymentType;
 import com.staybook.staybook.payment.Surcharge;
 import com.staybook.staybook.payment.SurchargeRepository;
+import com.staybook.staybook.notification.EmailService;
 import com.staybook.staybook.pricing.PricingService;
 import com.staybook.staybook.room.Room;
 import com.staybook.staybook.room.RoomRepository;
@@ -59,6 +60,7 @@ class StaffBookingLifecycleTest {
     @Mock PaymentRepository paymentRepository;
     @Mock PaymentService paymentService;
     @Mock BookingStateMachine stateMachine;
+    @Mock EmailService emailService;
 
     private Clock clock;
     private BookingService bookingService;
@@ -72,7 +74,7 @@ class StaffBookingLifecycleTest {
         clock = Clock.fixed(Instant.parse("2026-11-22T03:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh")); // 10:00 VN
         bookingService = new BookingService(bookingRepository, nightRepository, eventRepository,
             roomTypeRepository, roomRepository, pricingService, settingRepository, clock,
-            auditService, paymentRepository, stateMachine, paymentService);
+            auditService, paymentRepository, stateMachine, paymentService, emailService);
 
         staff = mock(User.class);
         lenient().when(staff.getRole()).thenReturn(Role.STAFF);

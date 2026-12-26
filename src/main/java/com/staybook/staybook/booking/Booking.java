@@ -65,6 +65,7 @@ public class Booking {
     public String getIdDocumentNote() { return idDocumentNote; }
     public LocalDateTime getCheckedInAt() { return checkedInAt; }
     public LocalDateTime getCheckedOutAt() { return checkedOutAt; }
+    public LocalDateTime getReminderSentAt() { return reminderSentAt; }
     public LocalDate getCheckInDate() { return checkInDate; } public LocalDate getCheckOutDate() { return checkOutDate; }
     public BookingStatus getStatus() { return status; } public void setUser(User v) { user = v; }
     public void setGuestCount(int v) { guestCount = v; } public void setNote(String v) { note = v; }
@@ -75,6 +76,7 @@ public class Booking {
     public void setIdDocumentNote(String v) { idDocumentNote = v; }
     public void setCheckedInAt(LocalDateTime v) { checkedInAt = v; }
     public void setCheckedOutAt(LocalDateTime v) { checkedOutAt = v; }
+    public void setReminderSentAt(LocalDateTime v) { reminderSentAt = v; }
     public void changeRoom(Room v) { room = v; }
     public void setRefundEligibleAmount(long v) { refundEligibleAmount = v; }
     public void setRefundCheckNeeded(boolean v) { refundCheckNeeded = v; }

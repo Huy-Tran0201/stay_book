@@ -9,6 +9,7 @@ import com.staybook.staybook.user.Role;
 import com.staybook.staybook.user.User;
 import com.staybook.staybook.user.UserRepository;
 import com.staybook.staybook.user.UserStatus;
+import com.staybook.staybook.notification.EmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,12 +20,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.boot.test.mock.mockito.MockBean;
 
 import java.time.*;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -32,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class BookingExpiryJobTest {
 
     @Autowired private BookingExpiryJob job;
+    @Autowired private CheckInReminderJob reminderJob;
     @Autowired private BookingService bookingService;
     @Autowired private BookingStateMachine stateMachine;
     @Autowired private BookingRepository bookingRepository;
@@ -42,6 +48,7 @@ class BookingExpiryJobTest {
     @Autowired private UserRepository userRepository;
     @Autowired private SettingRepository settingRepository;
     @Autowired private MutableClock clock;
+    @MockBean private EmailService emailService;
 
     private User guestUser;
     private RoomType standardType;
@@ -67,7 +74,7 @@ class BookingExpiryJobTest {
         ));
 
         standardType = roomTypeRepository.save(new RoomType("Standard Test " + System.nanoTime(), 2, 500_000L, RoomTypeStatus.ACTIVE));
-        room101 = roomRepository.save(new Room("T" + (System.nanoTime() % 10000), 1, standardType, RoomStatus.ACTIVE));
+        room101 = roomRepository.save(new Room("T" + System.nanoTime(), 1, standardType, RoomStatus.ACTIVE));
     }
 
     private void ensureSetting(String key, String value) {
@@ -77,8 +84,11 @@ class BookingExpiryJobTest {
     }
 
     private Booking createBookingAtCurrentTime() {
-        LocalDate in = LocalDate.of(2026, 12, 10);
-        LocalDate out = LocalDate.of(2026, 12, 12);
+        return createBooking(LocalDate.of(2026, 12, 10));
+    }
+
+    private Booking createBooking(LocalDate in) {
+        LocalDate out = in.plusDays(2);
         BookingForm form = new BookingForm();
         form.setRoomTypeId(standardType.getId());
         form.setCheckInDate(in);
@@ -98,6 +108,7 @@ class BookingExpiryJobTest {
         Booking booking = createBookingAtCurrentTime();
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING_DEPOSIT);
         assertThat(booking.getHoldExpiresAt()).isEqualTo(LocalDateTime.of(2026, 12, 1, 10, 30, 0));
+        verify(emailService).sendBookingReceived(booking);
 
         // Kiểm tra phòng đang bị giữ chỗ -> không có phòng trống cho ngày này
         LocalDate in = LocalDate.of(2026, 12, 10);
@@ -114,6 +125,7 @@ class BookingExpiryJobTest {
         // 3. Trạng thái chuyển sang EXPIRED
         Booking expiredBooking = bookingRepository.findById(booking.getId()).orElseThrow();
         assertThat(expiredBooking.getStatus()).isEqualTo(BookingStatus.EXPIRED);
+        verify(emailService).sendBookingExpired(any(Booking.class));
 
         // 4. Ghi nhận BookingEvent với actor SYSTEM
         List<BookingEvent> events = eventRepository.findByBookingIdOrderByAtAsc(booking.getId());
@@ -149,6 +161,7 @@ class BookingExpiryJobTest {
         Booking expiredSecond = bookingRepository.findById(booking.getId()).orElseThrow();
         assertThat(expiredSecond.getStatus()).isEqualTo(BookingStatus.EXPIRED);
         assertThat(eventRepository.findByBookingIdOrderByAtAsc(booking.getId())).hasSize(eventCount);
+        verify(emailService, times(1)).sendBookingExpired(any(Booking.class));
     }
 
     @Test
@@ -208,6 +221,20 @@ class BookingExpiryJobTest {
 
         Booking stillAwaiting = bookingRepository.findById(booking.getId()).orElseThrow();
         assertThat(stillAwaiting.getStatus()).isEqualTo(BookingStatus.AWAITING_CONFIRMATION);
+    }
+
+    @Test
+    @DisplayName("Nhắc ngày nhận phòng chỉ gửi một lần khi booking CONFIRMED và nhận phòng ngày mai")
+    void checkInReminderIsSentOnlyOnce() {
+        Booking booking = createBooking(LocalDate.now(clock).plusDays(1));
+        stateMachine.transition(booking, BookingStatus.CONFIRMED, "STAFF", "Xác nhận cọc");
+
+        reminderJob.run();
+        reminderJob.run();
+
+        Booking reminded = bookingRepository.findById(booking.getId()).orElseThrow();
+        assertThat(reminded.getReminderSentAt()).isEqualTo(LocalDateTime.now(clock));
+        verify(emailService, times(1)).sendCheckInReminder(any(Booking.class));
     }
 
     @TestConfiguration(proxyBeanMethods = false)

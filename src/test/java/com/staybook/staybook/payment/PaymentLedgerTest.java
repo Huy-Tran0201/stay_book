@@ -8,6 +8,7 @@ import com.staybook.staybook.booking.BookingStatus;
 import com.staybook.staybook.common.exception.BusinessException;
 import com.staybook.staybook.user.Role;
 import com.staybook.staybook.user.User;
+import com.staybook.staybook.notification.EmailService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -27,6 +28,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class PaymentLedgerTest {
@@ -35,11 +37,12 @@ class PaymentLedgerTest {
     @Mock BookingRepository bookingRepository;
     @Mock BookingStateMachine stateMachine;
     @Mock AuditService auditService;
+    @Mock EmailService emailService;
 
     private PaymentService service() {
         Clock clock = Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
         return new PaymentService(paymentRepository, surchargeRepository, bookingRepository,
-            stateMachine, auditService, clock);
+            stateMachine, auditService, clock, emailService);
     }
 
     @Test
@@ -86,6 +89,25 @@ class PaymentLedgerTest {
         assertEquals(2_710_000, ledger.totalDue()); // 2.560.000 + 150.000
         assertEquals(1_942_000, ledger.remaining()); // 2.710.000 - 768.000
         assertEquals(0, ledger.refundDue());
+    }
+
+    @Test
+    void confirmingDepositSendsConfirmationEmailAfterTransition() {
+        Booking booking = org.mockito.Mockito.mock(Booking.class);
+        User staff = org.mockito.Mockito.mock(User.class);
+        when(booking.getStatus()).thenReturn(BookingStatus.PENDING_DEPOSIT);
+        when(booking.getDepositAmount()).thenReturn(300_000L);
+        when(booking.getId()).thenReturn(10L);
+        when(booking.getCode()).thenReturn("BK-TEST");
+        when(bookingRepository.findByCodeForUpdate("BK-TEST")).thenReturn(Optional.of(booking));
+        when(staff.getRole()).thenReturn(Role.STAFF);
+        when(staff.getEmail()).thenReturn("staff@test.local");
+
+        service().confirmDeposit("BK-TEST", 300_000L, PaymentMethod.CASH, staff);
+
+        verify(stateMachine).transition(booking, BookingStatus.CONFIRMED,
+            "staff@test.local", "Lễ tân xác nhận tiền cọc");
+        verify(emailService).sendDepositConfirmed(booking);
     }
 
     @Test

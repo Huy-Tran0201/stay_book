@@ -27,6 +27,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     long countByUserIdAndStatusIn(Long userId, Collection<BookingStatus> statuses);
     @EntityGraph(attributePaths = {"room", "roomType", "user"})
     java.util.List<Booking> findByStatus(BookingStatus status);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = {"room", "roomType", "user"})
+    @Query("""
+        select b from Booking b
+        where b.status = :status
+          and b.checkInDate = :checkInDate
+          and b.reminderSentAt is null
+          and ((b.guestEmail is not null and b.guestEmail <> '')
+               or (b.user is not null and b.user.email <> ''))
+        """)
+    List<Booking> findRemindersToSend(@Param("status") BookingStatus status,
+                                     @Param("checkInDate") LocalDate checkInDate);
     @Query("""
         select b from Booking b
         where (:status is null or b.status = :status)

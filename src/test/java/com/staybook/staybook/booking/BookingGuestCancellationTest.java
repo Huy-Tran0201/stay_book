@@ -3,6 +3,7 @@ package com.staybook.staybook.booking;
 import com.staybook.staybook.audit.AuditService;
 import com.staybook.staybook.common.exception.BusinessException;
 import com.staybook.staybook.common.exception.ResourceNotFoundException;
+import com.staybook.staybook.notification.EmailService;
 import com.staybook.staybook.payment.PaymentRepository;
 import com.staybook.staybook.pricing.PricingService;
 import com.staybook.staybook.room.Room;
@@ -46,6 +47,7 @@ class BookingGuestCancellationTest {
     @Mock SettingRepository settingRepository;
     @Mock AuditService auditService;
     @Mock PaymentRepository paymentRepository;
+    @Mock EmailService emailService;
 
     private BookingService service;
 
@@ -54,7 +56,7 @@ class BookingGuestCancellationTest {
         Clock clock = Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
         service = new BookingService(bookingRepository, nightRepository, eventRepository,
             roomTypeRepository, roomRepository, pricingService, settingRepository, clock,
-            auditService, paymentRepository);
+            auditService, paymentRepository, null, null, emailService);
         lenient().when(paymentRepository.findByBookingIdOrderByRecordedAtAsc(org.mockito.ArgumentMatchers.anyLong()))
             .thenReturn(List.of());
     }
@@ -100,6 +102,7 @@ class BookingGuestCancellationTest {
         assert cancelled.getRefundEligibleAmount() == 0;
         assert cancelled.getStatus() == BookingStatus.CANCELLED;
         verify(eventRepository).save(org.mockito.ArgumentMatchers.any(BookingEvent.class));
+        verify(emailService).sendBookingCancelled(booking);
     }
 
     @Test
