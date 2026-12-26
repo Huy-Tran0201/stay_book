@@ -22,6 +22,8 @@
 
     <div th:if="${message}" class="alert alert-danger border-0 shadow-sm mb-3" th:text="${message}"></div>
     <div th:if="${param.cancelled}" class="alert alert-success border-0 shadow-sm mb-3">Đã gửi yêu cầu hủy đặt phòng thành công.</div>
+    <div th:if="${param.reviewed}" class="alert alert-success border-0 shadow-sm mb-3"
+         th:text="#{review.submitted}"></div>
 
     <div th:if="${booking.status.name() == 'EXPIRED'}" class="alert alert-warning border-0 shadow-sm mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <span class="text-danger fw-semibold" th:text="#{booking.expired.notice}">Đặt phòng đã hết hạn giữ chỗ. Vui lòng đặt lại.</span>
@@ -57,6 +59,36 @@
                     <dd class="col-sm-8 text-danger fw-semibold" th:if="${holdExpiresAt != null}"
                         th:text="${#temporals.format(holdExpiresAt, 'dd/MM/yyyy HH:mm')}"></dd>
                 </dl>
+            </div>
+
+            <div class="card p-4 border-0 shadow-sm mb-4" style="border: 1px solid var(--sb-border) !important;"
+                 th:if="${reviewable or reviewSubmitted}">
+                <h2 class="h5 fw-bold mb-3" th:text="#{review.title}"></h2>
+                <form th:if="${reviewable}" th:action="@{/my-bookings/{code}/review(code=${booking.code})}"
+                      th:object="${reviewForm}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div class="mb-3">
+                        <label class="form-label" for="reviewStars" th:text="#{review.stars}"></label>
+                        <select class="form-select" id="reviewStars" th:field="*{stars}">
+                            <option value="" th:text="#{review.stars.choose}"></option>
+                            <option th:each="stars : ${#numbers.sequence(1, 5)}" th:value="${stars}"
+                                    th:text="#{review.stars.option(${stars})}"></option>
+                        </select>
+                        <div class="text-danger small" th:errors="*{stars}"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="reviewComment" th:text="#{review.comment}"></label>
+                        <textarea class="form-control" id="reviewComment" rows="4" maxlength="1000"
+                                  th:field="*{comment}"></textarea>
+                        <div class="text-danger small" th:errors="*{comment}"></div>
+                    </div>
+                    <button class="btn btn-primary" type="submit" th:text="#{review.submit}"></button>
+                </form>
+                <div th:if="${reviewSubmitted}">
+                    <p class="fw-semibold mb-1" th:text="#{review.public.rating(${review.stars})}"></p>
+                    <p class="mb-0 text-break" th:if="${review.comment != null and !#strings.isEmpty(review.comment)}"
+                       th:text="${review.comment}"></p>
+                </div>
             </div>
 
             <!-- Nights Table -->

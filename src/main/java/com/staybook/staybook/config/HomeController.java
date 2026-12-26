@@ -8,6 +8,7 @@ import com.staybook.staybook.room.AvailabilityResult;
 import com.staybook.staybook.room.AvailabilityService;
 import com.staybook.staybook.room.RoomTypeImageRepository;
 import com.staybook.staybook.room.RoomTypeRepository;
+import com.staybook.staybook.review.ReviewService;
 import com.staybook.staybook.setting.SettingRepository;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -32,11 +33,12 @@ public class HomeController {
     private final RoomTypeImageRepository imageRepository;
     private final Clock clock;
     private final MessageSource messageSource;
+    private final ReviewService reviewService;
 
     public HomeController(RoomTypeRepository roomTypeRepository, PricingService pricingService,
             AvailabilityService availabilityService, AmenityRepository amenityRepository,
             SettingRepository settingRepository, RoomTypeImageRepository imageRepository, Clock clock,
-            MessageSource messageSource) {
+            MessageSource messageSource, ReviewService reviewService) {
         this.roomTypeRepository = roomTypeRepository;
         this.pricingService = pricingService;
         this.availabilityService = availabilityService;
@@ -45,6 +47,7 @@ public class HomeController {
         this.imageRepository = imageRepository;
         this.clock = clock;
         this.messageSource = messageSource;
+        this.reviewService = reviewService;
     }
 
     @GetMapping("/")
@@ -121,6 +124,10 @@ public class HomeController {
         model.addAttribute("refundPolicy", settings.containsKey("refund.hours")
             ? "Hoàn cọc trước " + settings.get("refund.hours") + " giờ." : null);
         model.addAttribute("images", imageRepository.findByRoomTypeIdOrderBySortOrder(id));
+        var reviews = reviewService.visibleForRoomType(id);
+        model.addAttribute("reviews", reviews);
+        model.addAttribute("averageStars", reviewService.averageVisibleStars(id));
+        model.addAttribute("reviewCount", reviews.size());
         return "public/room-type";
     }
 

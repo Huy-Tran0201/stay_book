@@ -47,6 +47,12 @@
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link" th:href="@{/admin/settings}" th:text="#{admin.settings.title}"></a>
                 </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/reports}" th:text="#{admin.reports.title}"></a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/reviews}" th:text="#{admin.reviews.title}"></a>
+                </li>
             </ul>
             <div class="d-flex align-items-center gap-2 pt-2 pt-lg-0">
                 <a class="btn btn-outline-primary btn-sm px-3" sec:authorize="!isAuthenticated()" th:href="@{/login}">Đăng nhập</a>

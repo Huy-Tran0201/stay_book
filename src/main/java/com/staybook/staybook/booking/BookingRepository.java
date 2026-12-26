@@ -27,6 +27,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     long countByUserIdAndStatusIn(Long userId, Collection<BookingStatus> statuses);
     @EntityGraph(attributePaths = {"room", "roomType", "user"})
     java.util.List<Booking> findByStatus(BookingStatus status);
+    @EntityGraph(attributePaths = "roomType")
+    List<Booking> findByCheckInDateBetween(LocalDate from, LocalDate to);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = {"room", "roomType", "user"})
     @Query("""

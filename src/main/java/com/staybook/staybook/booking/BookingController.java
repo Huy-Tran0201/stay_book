@@ -6,6 +6,9 @@ import com.staybook.staybook.room.RoomTypeRepository;
 import com.staybook.staybook.setting.SettingRepository;
 import com.staybook.staybook.payment.PaymentRepository;
 import com.staybook.staybook.payment.SurchargeRepository;
+import com.staybook.staybook.review.Review;
+import com.staybook.staybook.review.ReviewForm;
+import com.staybook.staybook.review.ReviewService;
 import com.staybook.staybook.common.exception.ResourceNotFoundException;
 import com.staybook.staybook.user.User;
 import com.staybook.staybook.user.UserRepository;
@@ -35,13 +38,15 @@ public class BookingController {
     private final BookingNightRepository bookingNights;
     private final PaymentRepository payments;
     private final SurchargeRepository surcharges;
+    private final ReviewService reviewService;
     public BookingController(BookingService bookingService, BookingStateMachine stateMachine,
             RoomTypeRepository roomTypes, UserRepository users, PricingService pricing, BookingRepository bookings,
             SettingRepository settings, Clock clock, BookingNightRepository bookingNights,
-            PaymentRepository payments, SurchargeRepository surcharges) {
+            PaymentRepository payments, SurchargeRepository surcharges, ReviewService reviewService) {
         this.bookingService = bookingService; this.stateMachine = stateMachine; this.roomTypes = roomTypes;
         this.users = users; this.pricing = pricing; this.bookings = bookings; this.settings = settings; this.clock = clock;
         this.bookingNights = bookingNights; this.payments = payments; this.surcharges = surcharges;
+        this.reviewService = reviewService;
     }
 
     @GetMapping("/booking/new")
@@ -162,6 +167,31 @@ public class BookingController {
         model.addAttribute("paid", paid);
         model.addAttribute("totalDue", booking.getTotalRoomAmount() + surchargeTotal);
         model.addAttribute("remaining", booking.getTotalRoomAmount() + surchargeTotal - paid);
+        Review review = reviewService.findForBooking(booking.getId());
+        model.addAttribute("review", review);
+        model.addAttribute("reviewSubmitted", review != null);
+        model.addAttribute("reviewable",
+            booking.getStatus() == BookingStatus.CHECKED_OUT && review == null);
+        if (!model.containsAttribute("reviewForm")) model.addAttribute("reviewForm", new ReviewForm());
+    }
+
+    @PostMapping("/my-bookings/{code}/review")
+    public String review(@PathVariable String code, @Valid @ModelAttribute("reviewForm") ReviewForm form,
+                         BindingResult errors, Authentication auth, Model model) {
+        User user = currentUser(auth);
+        Booking booking = bookingService.findOwnedBooking(code, user);
+        if (errors.hasErrors()) {
+            populateBookingDetail(model, booking, user);
+            return "booking/detail";
+        }
+        try {
+            reviewService.submit(code, user, form);
+            return "redirect:/my-bookings/" + code + "?reviewed";
+        } catch (BusinessException exception) {
+            model.addAttribute("message", exception.getMessage());
+            populateBookingDetail(model, booking, user);
+            return "booking/detail";
+        }
     }
 
     private int settingInteger(String key, int fallback) {

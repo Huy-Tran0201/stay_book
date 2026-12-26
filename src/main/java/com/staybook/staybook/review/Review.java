@@ -18,4 +18,22 @@ public class Review {
     @Column(nullable = false) private boolean hidden;
     @Column(nullable = false) private LocalDateTime createdAt;
     protected Review() {}
+    public Review(Booking booking, User user, RoomType roomType, int stars, String comment,
+                  LocalDateTime createdAt) {
+        this.booking = booking;
+        this.user = user;
+        this.roomType = roomType;
+        this.stars = stars;
+        this.comment = comment;
+        this.createdAt = createdAt;
+    }
+    public Long getId() { return id; }
+    public Booking getBooking() { return booking; }
+    public User getUser() { return user; }
+    public RoomType getRoomType() { return roomType; }
+    public int getStars() { return stars; }
+    public String getComment() { return comment; }
+    public boolean isHidden() { return hidden; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setHidden(boolean hidden) { this.hidden = hidden; }
 }

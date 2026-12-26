@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head(#{admin.reviews.title})}"></head>
+<body>
+<nav th:replace="~{layout/main :: header}"></nav>
+<main class="container py-4">
+    <div th:replace="~{layout/main :: flash}"></div>
+    <h1 class="h3 fw-bold mb-3" th:text="#{admin.reviews.title}">Quản lý nhận xét</h1>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead><tr>
+                <th th:text="#{admin.reviews.room-type}"></th>
+                <th th:text="#{admin.reviews.rating}"></th>
+                <th th:text="#{admin.reviews.comment}"></th>
+                <th th:text="#{admin.reviews.created-at}"></th>
+                <th th:text="#{admin.reviews.visibility}"></th>
+                <th th:text="#{admin.reviews.action}"></th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="review : ${reviews}">
+                <td th:text="${review.roomType.name}"></td>
+                <td th:text="${review.stars} + ' / 5'"></td>
+                <td class="text-break" th:text="${review.comment}"></td>
+                <td th:text="${#temporals.format(review.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                <td>
+                    <span th:if="${review.hidden}" th:text="#{admin.reviews.hidden}"></span>
+                    <span th:unless="${review.hidden}" th:text="#{admin.reviews.visible}"></span>
+                </td>
+                <td>
+                    <form th:if="${review.hidden}" th:action="@{/admin/reviews/{id}/visibility(id=${review.id})}" method="post">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="hidden" value="false">
+                        <button class="btn btn-sm btn-outline-primary" type="submit" th:text="#{admin.reviews.show}"></button>
+                    </form>
+                    <form th:unless="${review.hidden}" th:action="@{/admin/reviews/{id}/visibility(id=${review.id})}" method="post">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="hidden" value="true">
+                        <button class="btn btn-sm btn-outline-primary" type="submit" th:text="#{admin.reviews.hide}"></button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(reviews)}">
+                <td colspan="6" class="text-center text-muted py-4" th:text="#{admin.reviews.empty}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

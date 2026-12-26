@@ -89,7 +89,7 @@ Chỉ mục gợi ý: `booking(room_id, check_in_date, check_out_date, status)`,
 - BR-19: mật khẩu ≥ 8 ký tự; sai 5 lần khóa tạm 15 phút; liên kết đặt lại mật khẩu hết hạn sau 30 phút, dùng một lần.
 - BR-20: khách chỉ xem/hủy đặt phòng của mình; STAFF xử lý mọi đặt phòng; chỉ ADMIN cấu hình phòng, giá, chính sách, nhân viên, báo cáo.
 - BR-21: loại phòng/phòng đã có lịch sử không xóa cứng, chuyển INACTIVE.
-- BR-22: chỉ đánh giá khi CHECKED_OUT, mỗi booking một lần.
+- BR-22: chỉ chủ booking được đánh giá sau CHECKED_OUT, mỗi booking một lần; điểm 1–5 sao, nhận xét không bắt buộc và tối đa 1.000 ký tự. ADMIN có thể ẩn/hiện nhận xét.
 - BR-23: ảnh JPG/PNG, ≤ 2 MB, tối đa 5 ảnh mỗi loại phòng.
 - BR-24: mỗi khách tối đa `max.pending.per.guest` (3) booking ở PENDING_DEPOSIT hoặc AWAITING_CONFIRMATION cùng lúc.
 - BR-25: giá, cọc, số tiền hoàn, trạng thái, quyền luôn tính lại ở máy chủ, không tin giá trị trình duyệt gửi.
@@ -129,6 +129,7 @@ Ví dụ mùa: mùa 20/12–05/01 giá nền 1.000.000 ₫; nhận Thứ 7 19/12
 ### 5.7 Báo cáo
 - Công suất ngày D = số phòng có khách đêm D (booking CONFIRMED, CHECKED_IN, CHECKED_OUT) / số phòng khả dụng đêm D (ACTIVE và không bị khóa).
 - Doanh thu theo ngày/tháng = tổng `Payment` theo `recordedAt`: DEPOSIT + EXTRA_PAYMENT + ADJUSTMENT − REFUND.
+- Khoảng báo cáo tối đa 366 ngày; các thống kê đặt phòng (trạng thái, tỷ lệ, loại phòng và nguồn đặt) lọc theo ngày nhận phòng trong khoảng đã chọn. Tỷ lệ hủy/không đến/hết hạn và nguồn đặt dùng tổng số booking có ngày nhận trong khoảng làm mẫu số.
 
 ## 6. Máy trạng thái đặt phòng
 
@@ -151,12 +152,12 @@ CANCELLED, EXPIRED, NO_SHOW, CHECKED_OUT là trạng thái kết thúc. Mọi ch
 
 Công khai: `GET /` (trang chủ + form tìm phòng), `GET /rooms?checkIn&checkOut&guests` (kết quả; lọc giá/tiện nghi/sức chứa, sắp xếp), `GET /room-types/{id}` (chi tiết), `GET /login`, `GET/POST /register`, `GET/POST /forgot-password`, `GET/POST /reset-password`.
 
-Khách (đăng nhập): `GET /booking/new` (bước Thông tin: xem lại giá từng đêm, tổng, cọc, chính sách hủy; cảnh báo và tích xác nhận nếu ngày nhận cách thời điểm đặt dưới 48 giờ), `POST /booking` (tạo), `GET /booking/{code}/payment` (mã VietQR, thông tin tài khoản, đồng hồ đếm ngược), `POST /booking/{code}/paid-notice` ("Tôi đã chuyển khoản"), `GET /my-bookings`, `GET /my-bookings/{code}`, `POST /my-bookings/{code}/cancel` (hiển thị trước số tiền hoàn), `POST /my-bookings/{code}/review`, `GET/POST /profile`.
+Khách (đăng nhập): `GET /booking/new` (bước Thông tin: xem lại giá từng đêm, tổng, cọc, chính sách hủy; cảnh báo và tích xác nhận nếu ngày nhận cách thời điểm đặt dưới 48 giờ), `POST /booking` (tạo), `GET /booking/{code}/payment` (mã VietQR, thông tin tài khoản, đồng hồ đếm ngược), `POST /booking/{code}/paid-notice` ("Tôi đã chuyển khoản"), `GET /my-bookings`, `GET /my-bookings/{code}`, `POST /my-bookings/{code}/cancel` (hiển thị trước số tiền hoàn), `POST /my-bookings/{code}/review` (1–5 sao, nhận xét tùy chọn tối đa 1.000 ký tự; chỉ chủ booking CHECKED_OUT chưa đánh giá), `GET/POST /profile`.
 - VietQR: hiển thị ảnh QR (số tiền + nội dung chuyển khoản = mã đặt phòng) nếu tạo được; nếu không thì hiển thị số tài khoản và nội dung bằng chữ. Số phòng cụ thể chỉ hiện cho khách khi booking đã CONFIRMED.
 
 Lễ tân (`/staff/**`): `GET /staff/today` (nhận hôm nay, trả hôm nay, đang ở, chờ xác nhận cọc có cảnh báo BR-18, chờ cọc sắp hết hạn), `GET /staff/bookings` (lọc + tìm theo mã/tên/SĐT, phân trang 20), `GET /staff/bookings/{code}`, `POST …/confirm-deposit` (nhập số tiền thực nhận ≥ cọc, hình thức), `POST …/reject-deposit`, `POST …/check-in`, `POST …/surcharges`, `POST …/payments`, `POST …/check-out`, `POST …/cancel` (nguyên nhân: khách yêu cầu / cơ sở hủy), `POST …/no-show`, `POST …/change-room` (chỉ phòng cùng loại, còn trống các đêm còn lại), `GET/POST /staff/bookings/new` (đặt hộ, có thể thu cọc ngay), `GET /staff/room-grid?from=` (hàng = phòng, cột = 14 ngày; ô tô màu: trống / giữ chỗ / đã xác nhận / đang ở / khóa-bảo trì; bấm ô mở chi tiết), `GET /staff/bookings/{code}/invoice` (in được; chỉ khi CHECKED_OUT).
 
-Quản trị (`/admin/**`): `/admin/room-types` (CRUD + ảnh + tiện nghi), `/admin/rooms`, `/admin/room-blocks`, `/admin/seasons`, `/admin/settings` (chính sách + thông tin cơ sở + tài khoản nhận cọc), `/admin/users` (tạo nhân viên, khóa/mở khóa, đặt lại mật khẩu; không tự khóa/hạ quyền mình), `/admin/reports` (công suất, doanh thu, thống kê, biểu đồ Chart.js), `/admin/audit`.
+Quản trị (`/admin/**`): `/admin/room-types` (CRUD + ảnh + tiện nghi), `/admin/rooms`, `/admin/room-blocks`, `/admin/seasons`, `/admin/settings` (chính sách + thông tin cơ sở + tài khoản nhận cọc), `/admin/users` (tạo nhân viên, khóa/mở khóa, đặt lại mật khẩu; không tự khóa/hạ quyền mình), `/admin/reports` (công suất, doanh thu, thống kê, biểu đồ Chart.js), `/admin/reviews` (ẩn/hiện nhận xét), `/admin/audit`.
 
 Tác vụ nền: `BookingExpiryJob` chạy mỗi phút (`fixedDelay`): chuyển PENDING_DEPOSIT quá hạn → EXPIRED, an toàn khi chạy lặp. `CheckInReminderJob` chạy 09:00 mỗi ngày (cron, zone `Asia/Ho_Chi_Minh`): email nhắc cho booking CONFIRMED có ngày nhận là ngày mai và `reminderSentAt` còn trống.
 

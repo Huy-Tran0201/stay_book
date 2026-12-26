@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head(#{admin.reports.title})}"></head>
+<body>
+<nav th:replace="~{layout/main :: header}"></nav>
+<main class="container py-4">
+    <div th:replace="~{layout/main :: flash}"></div>
+    <h1 class="h3 fw-bold mb-3" th:text="#{admin.reports.title}">Báo cáo</h1>
+    <form class="row g-3 align-items-end mb-4" method="get" th:action="@{/admin/reports}">
+        <div class="col-sm-5 col-md-4">
+            <label class="form-label" for="from" th:text="#{admin.reports.from}">Từ ngày</label>
+            <input class="form-control" id="from" name="from" type="date" th:value="${from}" required>
+        </div>
+        <div class="col-sm-5 col-md-4">
+            <label class="form-label" for="to" th:text="#{admin.reports.to}">Đến ngày</label>
+            <input class="form-control" id="to" name="to" type="date" th:value="${to}" required>
+        </div>
+        <div class="col-sm-2 col-md-4">
+            <button class="btn btn-primary" type="submit" th:text="#{admin.reports.apply}">Xem báo cáo</button>
+        </div>
+        <div class="col-12 small text-muted" th:text="#{admin.reports.range.hint}"></div>
+    </form>
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+
+    <div th:if="${report != null}">
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-lg-6">
+                <section class="card p-3 h-100">
+                    <h2 class="h5" th:text="#{admin.reports.occupancy.chart}"></h2>
+                    <div style="height: 280px"><canvas id="occupancyChart" role="img"
+                        th:attr="aria-label=#{admin.reports.occupancy.chart}"></canvas></div>
+                </section>
+            </div>
+            <div class="col-12 col-lg-6">
+                <section class="card p-3 h-100">
+                    <h2 class="h5" th:text="#{admin.reports.revenue.chart}"></h2>
+                    <div style="height: 280px"><canvas id="revenueChart" role="img"
+                        th:attr="aria-label=#{admin.reports.revenue.chart}"></canvas></div>
+                </section>
+            </div>
+        </div>
+
+        <section class="card p-3 mb-4">
+            <h2 class="h5" th:text="#{admin.reports.summary}"></h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-5" th:text="#{admin.reports.total-bookings}"></dt>
+                <dd class="col-sm-7" th:text="${report.totalBookings}"></dd>
+                <dt class="col-sm-5" th:text="#{admin.reports.cancelled-rate}"></dt>
+                <dd class="col-sm-7" th:text="${report.cancelledCount} + ' (' + ${report.cancelledPercent} + '%)'"></dd>
+                <dt class="col-sm-5" th:text="#{admin.reports.no-show-rate}"></dt>
+                <dd class="col-sm-7" th:text="${report.noShowCount} + ' (' + ${report.noShowPercent} + '%)'"></dd>
+                <dt class="col-sm-5" th:text="#{admin.reports.expired-rate}"></dt>
+                <dd class="col-sm-7" th:text="${report.expiredCount} + ' (' + ${report.expiredPercent} + '%)'"></dd>
+                <dt class="col-sm-5" th:text="#{admin.reports.top-room-type}"></dt>
+                <dd class="col-sm-7">
+                    <span th:if="${report.mostBookedRoomType != null}"
+                          th:text="${report.mostBookedRoomType} + ' (' + ${report.mostBookedRoomTypeCount} + ')'"></span>
+                    <span th:if="${report.mostBookedRoomType == null}" th:text="#{admin.reports.no-bookings}"></span>
+                </dd>
+                <dt class="col-sm-5" th:text="#{admin.reports.booking-source}"></dt>
+                <dd class="col-sm-7"
+                    th:text="#{admin.reports.guest-online} + ': ' + ${report.guestOnlineCount} + ' (' + ${report.guestOnlinePercent} + '%), ' + #{admin.reports.staff-assisted} + ': ' + ${report.staffAssistedCount} + ' (' + ${report.staffAssistedPercent} + '%)'"></dd>
+            </dl>
+        </section>
+
+        <section class="card p-3 mb-4">
+            <h2 class="h5" th:text="#{admin.reports.status.title}"></h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th th:text="#{admin.reports.status}"></th><th class="text-end" th:text="#{admin.reports.count}"></th></tr></thead>
+                    <tbody>
+                    <tr th:each="status : ${report.statusMetrics}">
+                        <th scope="row" th:text="${status.label}"></th>
+                        <td class="text-end" th:text="${status.count}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card p-3 mb-4">
+            <h2 class="h5" th:text="#{admin.reports.daily.title}"></h2>
+            <div class="table-responsive">
+                <table class="table table-sm table-striped align-middle mb-0">
+                    <thead><tr>
+                        <th th:text="#{admin.reports.date}"></th>
+                        <th class="text-end" th:text="#{admin.reports.occupied}"></th>
+                        <th class="text-end" th:text="#{admin.reports.available}"></th>
+                        <th class="text-end" th:text="#{admin.reports.occupancy}"></th>
+                        <th class="text-end" th:text="#{admin.reports.revenue}"></th>
+                    </tr></thead>
+                    <tbody>
+                    <tr th:each="day : ${report.dailyMetrics}">
+                        <td th:text="${#temporals.format(day.date, 'dd/MM/yyyy')}"></td>
+                        <td class="text-end" th:text="${day.occupiedRooms}"></td>
+                        <td class="text-end" th:text="${day.availableRooms}"></td>
+                        <td class="text-end" th:text="${day.occupancyPercent} + '%'"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(day.revenue, 1, 'POINT', 0, 'COMMA')} + ' ₫'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card p-3 mb-4">
+            <h2 class="h5" th:text="#{admin.reports.monthly.title}"></h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th th:text="#{admin.reports.month}"></th><th class="text-end" th:text="#{admin.reports.revenue}"></th></tr></thead>
+                    <tbody>
+                    <tr th:each="month : ${report.monthlyMetrics}">
+                        <th scope="row" th:text="${month.month}"></th>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(month.revenue, 1, 'POINT', 0, 'COMMA')} + ' ₫'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+<script th:if="${report != null}" th:src="@{/webjars/chart.js/4.4.7/dist/chart.umd.js}"></script>
+<script th:if="${report != null}" th:inline="javascript">
+    const occupancyLabels = /*[[${occupancyLabels}]]*/ [];
+    const occupancyValues = /*[[${occupancyValues}]]*/ [];
+    const revenueLabels = /*[[${revenueLabels}]]*/ [];
+    const revenueValues = /*[[${revenueValues}]]*/ [];
+    new Chart(document.getElementById('occupancyChart'), {
+        type: 'line',
+        data: { labels: occupancyLabels, datasets: [{ label: /*[[#{admin.reports.occupancy}]]*/ '', data: occupancyValues }] },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+    new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: { labels: revenueLabels, datasets: [{ label: /*[[#{admin.reports.revenue}]]*/ '', data: revenueValues }] },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+</script>
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>
