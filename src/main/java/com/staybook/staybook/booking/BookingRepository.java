@@ -63,4 +63,27 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                                       @Param("checkIn") LocalDate checkIn,
                                       @Param("checkOut") LocalDate checkOut,
                                       @Param("heldStatuses") Collection<BookingStatus> heldStatuses);
+    @Query("""
+        select b from Booking b
+        where b.room.id = :roomId
+          and b.status in :heldStatuses
+          and b.checkInDate <= :blockTo
+          and b.checkOutDate > :blockFrom
+        order by b.checkInDate
+        """)
+    @EntityGraph(attributePaths = {"room", "roomType", "user"})
+    List<Booking> findHeldOverlappingRoomBlock(@Param("roomId") Long roomId,
+                                               @Param("blockFrom") LocalDate blockFrom,
+                                               @Param("blockTo") LocalDate blockTo,
+                                               @Param("heldStatuses") Collection<BookingStatus> heldStatuses);
+    @Query("""
+        select b from Booking b
+        where b.status in :statuses
+          and b.checkInDate < :toDate
+          and b.checkOutDate > :fromDate
+        """)
+    @EntityGraph(attributePaths = {"room", "roomType"})
+    List<Booking> findOverlappingForRoomGrid(@Param("fromDate") LocalDate fromDate,
+                                              @Param("toDate") LocalDate toDate,
+                                              @Param("statuses") Collection<BookingStatus> statuses);
 }

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head(#{staff.room-grid.title})}"></head>
+<body>
+<nav th:replace="~{layout/main :: header}"></nav>
+<main class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 fw-bold mb-1" th:text="#{staff.room-grid.title}"></h1>
+            <p class="text-muted mb-0" th:text="#{staff.room-grid.range(${#temporals.format(grid.from, 'dd/MM/yyyy')}, ${#temporals.format(grid.dates.get(13), 'dd/MM/yyyy')})}"></p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm"
+               th:href="@{/staff/room-grid(from=${grid.previousFrom})}" th:text="#{staff.room-grid.previous}"></a>
+            <a class="btn btn-primary btn-sm" th:href="@{/staff/room-grid(from=${grid.today})}"
+               th:text="#{staff.room-grid.today}"></a>
+            <a class="btn btn-outline-secondary btn-sm"
+               th:href="@{/staff/room-grid(from=${grid.nextFrom})}" th:text="#{staff.room-grid.next}"></a>
+        </div>
+    </div>
+    <div class="room-grid-legend mb-3" th:attr="aria-label=#{staff.room-grid.legend}">
+        <span class="room-grid-legend-item room-grid-cell--available" th:text="#{staff.room-grid.status.available}"></span>
+        <span class="room-grid-legend-item room-grid-cell--held" th:text="#{staff.room-grid.status.held}"></span>
+        <span class="room-grid-legend-item room-grid-cell--confirmed" th:text="#{staff.room-grid.status.confirmed}"></span>
+        <span class="room-grid-legend-item room-grid-cell--occupied" th:text="#{staff.room-grid.status.occupied}"></span>
+        <span class="room-grid-legend-item room-grid-cell--blocked" th:text="#{staff.room-grid.status.blocked}"></span>
+    </div>
+    <div class="table-responsive room-grid-scroll">
+        <table class="table table-bordered table-sm align-middle room-grid-table">
+            <thead>
+                <tr>
+                    <th class="room-grid-room" th:text="#{staff.room-grid.room}"></th>
+                    <th th:each="date : ${grid.dates}" class="text-center room-grid-date">
+                        <span th:text="${#temporals.format(date, 'EEE')}"></span><br>
+                        <span th:text="${#temporals.format(date, 'dd/MM')}"></span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody th:each="group : ${grid.groups}">
+                <tr class="table-light">
+                    <th colspan="15" th:text="${group.roomTypeName}"></th>
+                </tr>
+                <tr th:each="room : ${group.rooms}">
+                    <th class="room-grid-room" th:text="#{staff.room-grid.room-number(${room.roomNumber})}"></th>
+                    <td th:each="cell : ${room.cells}" class="room-grid-cell"
+                        th:classappend="'room-grid-cell--' + ${cell.status.cssClass}">
+                        <a th:if="${cell.bookingCode != null}"
+                           th:href="@{/staff/bookings/{code}(code=${cell.bookingCode})}"
+                           th:text="#{${cell.status.messageKey}}"
+                           th:attr="aria-label=#{staff.room-grid.booking(${cell.label}, ${cell.bookingCode})}"></a>
+                        <span th:if="${cell.bookingCode == null}" th:text="#{${cell.status.messageKey}}"></span>
+                    </td>
+                </tr>
+            </tbody>
+            <tbody th:if="${grid.groups.isEmpty()}">
+                <tr><td colspan="15" class="text-center text-muted py-4" th:text="#{staff.room-grid.empty}"></td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

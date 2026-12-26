@@ -55,13 +55,17 @@ public class BookingController {
         form.setCheckInDate(checkInDate); form.setCheckOutDate(checkOutDate); form.setGuestCount(guests);
         form.setGuestName(user.getFullName()); form.setGuestPhone(user.getPhone()); form.setGuestEmail(user.getEmail());
         model.addAttribute("form", form); model.addAttribute("roomType", type);
+        model.addAttribute("refundHours", settingInteger("refund.hours", 48));
+        model.addAttribute("checkinTime", settingTime("checkin.time", LocalTime.of(14, 0)));
         if (checkInDate == null || checkOutDate == null || !checkInDate.isBefore(checkOutDate)) {
             model.addAttribute("message", "Ngày trả phải sau ngày nhận.");
             model.addAttribute("nearCheckIn", false);
             return "booking/new";
         }
         model.addAttribute("pricing", pricing.calculate(type, checkInDate, checkOutDate));
-        model.addAttribute("nearCheckIn", LocalDateTime.now(clock).plusHours(48).isAfter(checkInDate.atTime(14, 0)));
+        model.addAttribute("nearCheckIn", LocalDateTime.now(clock).plusHours(
+            settingInteger("refund.hours", 48))
+            .isAfter(checkInDate.atTime(settingTime("checkin.time", LocalTime.of(14, 0)))));
         return "booking/new";
     }
 
@@ -145,6 +149,8 @@ public class BookingController {
         model.addAttribute("payments", payments.findByBookingIdOrderByRecordedAtAsc(booking.getId()));
         model.addAttribute("surcharges", surcharges.findByBookingIdOrderByRecordedAtAsc(booking.getId()));
         model.addAttribute("refundPreview", bookingService.refundPreview(booking.getCode(), user));
+        model.addAttribute("refundHours", settingInteger("refund.hours", 48));
+        model.addAttribute("checkinTime", settingTime("checkin.time", LocalTime.of(14, 0)));
         model.addAttribute("holdExpiresAt", booking.getHoldExpiresAt());
         long paid = payments.findByBookingIdOrderByRecordedAtAsc(booking.getId()).stream()
             .mapToLong(payment -> switch (payment.getType()) {
@@ -156,6 +162,24 @@ public class BookingController {
         model.addAttribute("paid", paid);
         model.addAttribute("totalDue", booking.getTotalRoomAmount() + surchargeTotal);
         model.addAttribute("remaining", booking.getTotalRoomAmount() + surchargeTotal - paid);
+    }
+
+    private int settingInteger(String key, int fallback) {
+        return settings.findByKey(key).map(setting -> {
+            try { return Integer.parseInt(setting.getValue()); }
+            catch (NumberFormatException exception) {
+                throw new BusinessException("Cấu hình " + key + " không hợp lệ.");
+            }
+        }).orElse(fallback);
+    }
+
+    private LocalTime settingTime(String key, LocalTime fallback) {
+        return settings.findByKey(key).map(setting -> {
+            try { return LocalTime.parse(setting.getValue()); }
+            catch (java.time.format.DateTimeParseException exception) {
+                throw new BusinessException("Cấu hình " + key + " không hợp lệ.");
+            }
+        }).orElse(fallback);
     }
 
     @PostMapping("/my-bookings/{code}/cancel")

@@ -337,3 +337,66 @@ body {
     font-size: 1.1rem;
     margin-top: 0.5rem;
 }
+
+.room-grid-scroll {
+    max-height: calc(100vh - 260px);
+}
+.room-grid-table {
+    min-width: 1160px;
+}
+.room-grid-room {
+    position: sticky;
+    left: 0;
+    min-width: 120px;
+    background: #fff !important;
+    z-index: 1;
+}
+.room-grid-date {
+    min-width: 72px;
+}
+.room-grid-cell {
+    min-width: 72px;
+    height: 42px;
+    text-align: center;
+    font-size: 0.75rem;
+    padding: 0.2rem;
+}
+.room-grid-cell--available {
+    background: #f0fdf4 !important;
+    color: #166534;
+}
+.room-grid-cell--held {
+    background: #fef9c3 !important;
+    color: #854d0e;
+}
+.room-grid-cell--confirmed {
+    background: #eff6ff !important;
+    color: #1e40af;
+}
+.room-grid-cell--occupied {
+    background: #dcfce7 !important;
+    color: #14532d;
+}
+.room-grid-cell--blocked {
+    background: #e2e8f0 !important;
+    color: #334155;
+}
+.room-grid-cell a {
+    color: inherit;
+    display: block;
+    text-decoration: none;
+}
+.room-grid-cell a:hover {
+    text-decoration: underline;
+}
+.room-grid-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.room-grid-legend-item {
+    border: 1px solid var(--sb-border);
+    border-radius: var(--sb-radius-sm);
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8rem;
+}

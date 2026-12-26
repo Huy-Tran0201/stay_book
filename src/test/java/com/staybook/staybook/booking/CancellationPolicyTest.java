@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -45,6 +46,15 @@ class CancellationPolicyTest {
 
         assertEquals(0L, policy.refundEligibleAmount(
             booking, LocalDate.of(2026, 11, 20).atTime(10, 0), 48));
+    }
+
+    @Test
+    void usesConfiguredCheckInTimeForRefundDeadline() {
+        Booking booking = confirmedBooking();
+        LocalDateTime deadline = LocalDate.of(2026, 11, 22).atTime(16, 0);
+
+        assertEquals(480000L, policy.refundEligibleAmount(
+            booking, deadline, 48, 480000L, LocalTime.of(16, 0)));
     }
 
     private Booking confirmedBooking() {

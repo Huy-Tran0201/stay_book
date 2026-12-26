@@ -41,12 +41,14 @@ class StaffBookingEndpointsIntegrationTest {
     @Autowired private RoomTypeRepository roomTypeRepository;
     @Autowired private RoomRepository roomRepository;
     @Autowired private BookingRepository bookingRepository;
+    @Autowired private BookingNightRepository bookingNightRepository;
     @Autowired private PaymentRepository paymentRepository;
     @Autowired private SurchargeRepository surchargeRepository;
     @Autowired private SettingRepository settingRepository;
     @Autowired private PricingService pricingService;
     @Autowired private BookingEventRepository eventRepository;
     @Autowired private AuditLogRepository auditLogRepository;
+    @Autowired private java.time.Clock clock;
 
     private User staff;
     private User guest;
@@ -89,6 +91,12 @@ class StaffBookingEndpointsIntegrationTest {
         settingRepository.findByKey(key).orElseGet(() -> settingRepository.save(new Setting(key, value)));
     }
 
+    private void setSetting(String key, String value) {
+        Setting setting = settingRepository.findByKey(key).orElseGet(() -> new Setting(key, value));
+        setting.setValue(value);
+        settingRepository.save(setting);
+    }
+
     private String nextTestId(String prefix) {
         return prefix + Long.toUnsignedString(System.nanoTime(), 36);
     }
@@ -106,6 +114,62 @@ class StaffBookingEndpointsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Thu cọc ngay tại quầy")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Tiền mặt")));
+    }
+
+    @Test
+    @DisplayName("Sơ đồ phòng hiển thị trạng thái booking và liên kết chi tiết")
+    @WithMockUser(username = STAFF_EMAIL, roles = "STAFF")
+    void roomGridRendersBookingCell() throws Exception {
+        Booking pending = createBooking(BookingStatus.PENDING_DEPOSIT,
+            LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 4));
+
+        mockMvc.perform(get("/staff/room-grid").param("from", "2026-12-01"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("staff/room-grid"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Giữ chỗ")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString(pending.getCode())));
+    }
+
+    @Test
+    @DisplayName("Không cho xem hóa đơn trước khi trả phòng")
+    @WithMockUser(username = STAFF_EMAIL, roles = "STAFF")
+    void invoiceIsRejectedBeforeCheckout() throws Exception {
+        Booking booking = createBooking(BookingStatus.CHECKED_IN,
+            LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 4));
+
+        mockMvc.perform(get("/staff/bookings/{code}/invoice", booking.getCode()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/staff/bookings/" + booking.getCode()))
+            .andExpect(flash().attribute("errorMessage", "Chỉ có thể in hóa đơn sau khi trả phòng."));
+    }
+
+    @Test
+    @DisplayName("Hóa đơn trả phòng hiển thị tiền từng đêm và thông tin cơ sở")
+    @WithMockUser(username = STAFF_EMAIL, roles = "STAFF")
+    void checkedOutInvoiceRendersPrintableDetails() throws Exception {
+        LocalDate checkIn = LocalDate.of(2026, 12, 2);
+        Booking booking = bookingRepository.save(new Booking(nextTestId("BK-INV-"), "Khách Hóa đơn",
+            "0909998888", roomType, room, checkIn, checkIn.plusDays(1), 800_000L, 240_000L,
+            BookingStatus.CHECKED_OUT, BookingSource.STAFF_ASSISTED, LocalDateTime.now(clock)));
+        bookingNightRepository.save(new BookingNight(booking, checkIn, 800_000L));
+        paymentRepository.save(new Payment(booking, PaymentType.DEPOSIT, 240_000L,
+            PaymentMethod.CASH, "Cọc", staff, LocalDateTime.now(clock)));
+        paymentRepository.save(new Payment(booking, PaymentType.EXTRA_PAYMENT, 560_000L,
+            PaymentMethod.CASH, "Thanh toán thêm", staff, LocalDateTime.now(clock)));
+        setSetting("hotel.name", "Nhà nghỉ kiểm thử");
+        setSetting("hotel.address", "Địa chỉ kiểm thử");
+        setSetting("hotel.phone", "0901112222");
+
+        mockMvc.perform(get("/staff/bookings/{code}/invoice", booking.getCode()))
+            .andExpect(status().isOk())
+            .andExpect(view().name("staff/invoice"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Nhà nghỉ kiểm thử")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Khách Hóa đơn")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("800.000 ₫")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("invoice-sheet")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Đối chiếu thanh toán")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Đã thanh toán đủ")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("In hóa đơn")));
     }
 
     @Test

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head(#{admin.seasons.title})}"></head>
+<body>
+<nav th:replace="~{layout/main :: header}"></nav>
+<main class="container py-4">
+    <div th:replace="~{layout/main :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1" th:text="#{admin.seasons.title}"></h1>
+            <p class="text-muted mb-0" th:text="#{admin.seasons.description}"></p>
+        </div>
+        <a class="btn btn-primary" th:href="@{/admin/seasons/new}" th:text="#{admin.seasons.add}"></a>
+    </div>
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr>
+                    <th th:text="#{admin.seasons.room-type}"></th>
+                    <th th:text="#{admin.seasons.name}"></th>
+                    <th th:text="#{admin.seasons.from-date}"></th>
+                    <th th:text="#{admin.seasons.to-date}"></th>
+                    <th th:text="#{admin.seasons.price}"></th>
+                    <th class="text-end" th:text="#{admin.common.actions}"></th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="season : ${seasons}">
+                    <td th:text="${season.roomType.name}"></td>
+                    <td th:text="${season.name}"></td>
+                    <td th:text="${season.fromDate}"></td>
+                    <td th:text="${season.toDate}"></td>
+                    <td th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(season.basePrice)}"></td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary"
+                           th:href="@{/admin/seasons/{id}/edit(id=${season.id})}" th:text="#{admin.common.edit}"></a>
+                        <form class="d-inline" method="post" th:action="@{/admin/seasons/{id}/delete(id=${season.id})}">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit"
+                                    th:text="#{admin.common.delete}"></button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(seasons)}">
+                    <td colspan="6" class="text-center text-muted py-5" th:text="#{admin.seasons.empty}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

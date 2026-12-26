@@ -18,6 +18,10 @@
         </div>
         <div class="d-flex align-items-center gap-2">
             <span th:replace="~{fragments/status-badge :: statusBadge(${booking.status})}"></span>
+            <a class="btn btn-outline-primary btn-sm"
+               th:if="${booking.status.name() == 'CHECKED_OUT'}"
+               th:href="@{/staff/bookings/{code}/invoice(code=${booking.code})}"
+               th:text="#{staff.invoice.open}"></a>
             <a class="btn btn-outline-secondary btn-sm" th:href="@{/staff/bookings}">← Danh sách</a>
         </div>
     </div>

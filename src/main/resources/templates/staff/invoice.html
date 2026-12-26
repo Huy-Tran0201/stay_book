@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{staff.invoice.title}">Hóa đơn</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/invoice.css}">
+</head>
+<body>
+<nav th:replace="~{layout/main :: header}"></nav>
+<main class="container py-4 invoice">
+    <div class="d-flex justify-content-between align-items-center mb-3 invoice-actions">
+        <a class="btn btn-outline-secondary" th:href="@{/staff/bookings/{code}(code=${invoice.booking.code})}"
+           th:text="#{staff.invoice.back}"></a>
+        <button class="btn btn-primary" type="button" onclick="window.print()" th:text="#{staff.invoice.print}"></button>
+    </div>
+
+    <article class="invoice-sheet">
+        <header class="invoice-header">
+            <div class="invoice-property">
+                <div class="invoice-brand-mark" aria-hidden="true">SB</div>
+                <div>
+                    <p class="invoice-eyebrow" th:text="#{staff.invoice.property}"></p>
+                    <h1 class="invoice-property-name" th:text="${invoice.hotelName}"></h1>
+                    <p class="invoice-property-contact" th:text="${invoice.hotelAddress}"></p>
+                    <p class="invoice-property-contact mb-0" th:text="${invoice.hotelPhone}"></p>
+                </div>
+            </div>
+            <div class="invoice-heading">
+                <p class="invoice-eyebrow" th:text="#{staff.invoice.document-label}"></p>
+                <h2 th:text="#{staff.invoice.title}"></h2>
+                <p class="invoice-number">
+                    <span th:text="#{staff.invoice.code}"></span>
+                    <strong th:text="${invoice.booking.code}"></strong>
+                </p>
+                <p class="invoice-issued" th:if="${invoice.booking.checkedOutAt}">
+                    <span th:text="#{staff.invoice.issued-at}"></span>
+                    <span th:text="${#temporals.format(invoice.booking.checkedOutAt, 'dd/MM/yyyy HH:mm')}"></span>
+                </p>
+            </div>
+        </header>
+
+        <section class="invoice-parties">
+            <div class="invoice-info-card">
+                <h3 th:text="#{staff.invoice.guest-info}"></h3>
+                <p class="invoice-guest-name" th:text="${invoice.booking.guestName}"></p>
+                <p class="invoice-info-line" th:text="${invoice.booking.guestPhone}"></p>
+                <p class="invoice-info-line" th:text="${invoice.booking.guestEmail ?: '—'}"></p>
+            </div>
+            <div class="invoice-info-card">
+                <h3 th:text="#{staff.invoice.booking-info}"></h3>
+                <dl class="invoice-booking-details">
+                    <dt th:text="#{staff.invoice.stay-dates}"></dt>
+                    <dd>
+                        <span th:text="${#temporals.format(invoice.booking.checkInDate, 'dd/MM/yyyy')}"></span>
+                        <span aria-hidden="true">—</span>
+                        <span th:text="${#temporals.format(invoice.booking.checkOutDate, 'dd/MM/yyyy')}"></span>
+                    </dd>
+                    <dt th:text="#{staff.invoice.room}"></dt>
+                    <dd th:text="${invoice.booking.room.roomNumber}"></dd>
+                    <dt th:text="#{staff.invoice.room-type}"></dt>
+                    <dd th:text="${invoice.booking.roomType.name}"></dd>
+                </dl>
+            </div>
+        </section>
+
+        <section class="invoice-items">
+            <div class="invoice-section-heading">
+                <div>
+                    <p class="invoice-eyebrow" th:text="#{staff.invoice.itemized-label}"></p>
+                    <h3 th:text="#{staff.invoice.items-title}"></h3>
+                </div>
+                <span class="invoice-item-count"
+                      th:text="#{staff.invoice.item-count(${invoice.nights.size() + invoice.surcharges.size()})}"></span>
+            </div>
+            <div class="table-responsive">
+                <table class="table invoice-table">
+                    <thead>
+                    <tr>
+                        <th class="invoice-number-column" th:text="#{staff.invoice.no}"></th>
+                        <th th:text="#{staff.invoice.description}"></th>
+                        <th th:text="#{staff.invoice.category}"></th>
+                        <th class="text-end" th:text="#{staff.invoice.amount}"></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="night, row : ${invoice.nights}">
+                        <td class="invoice-number-column" th:text="${row.count}"></td>
+                        <td>
+                            <span class="invoice-item-name" th:text="#{staff.invoice.room-night}"></span>
+                            <span class="invoice-item-detail"
+                                  th:text="${#temporals.format(night.date, 'dd/MM/yyyy')}"></span>
+                        </td>
+                        <td><span class="invoice-item-tag" th:text="#{staff.invoice.room-charge}"></span></td>
+                        <td class="text-end invoice-amount"
+                            th:text="${#numbers.formatInteger(night.price, 1, 'POINT')} + ' ₫'"></td>
+                    </tr>
+                    <tr th:each="item, row : ${invoice.surcharges}">
+                        <td class="invoice-number-column"
+                            th:text="${invoice.nights.size() + row.count}"></td>
+                        <td>
+                            <span class="invoice-item-name" th:text="${item.name}"></span>
+                            <span class="invoice-item-detail" th:text="#{staff.invoice.additional-charge}"></span>
+                        </td>
+                        <td><span class="invoice-item-tag invoice-item-tag--extra"
+                                  th:text="#{staff.invoice.surcharge}"></span></td>
+                        <td class="text-end invoice-amount"
+                            th:text="${#numbers.formatInteger(item.amount, 1, 'POINT')} + ' ₫'"></td>
+                    </tr>
+                    <tr th:if="${invoice.nights.isEmpty() and invoice.surcharges.isEmpty()}">
+                        <td colspan="4" class="invoice-empty" th:text="#{staff.invoice.no-items}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="invoice-summary">
+            <div class="invoice-thanks">
+                <span class="invoice-thanks-mark" aria-hidden="true">✓</span>
+                <div>
+                    <h3 th:text="#{staff.invoice.thank-you}"></h3>
+                    <p th:text="#{staff.invoice.keep-copy}"></p>
+                </div>
+            </div>
+
+            <div class="invoice-totals">
+                <div class="invoice-total-row">
+                    <span th:text="#{staff.invoice.room-total}"></span>
+                    <strong th:text="${#numbers.formatInteger(invoice.roomTotal, 1, 'POINT')} + ' ₫'"></strong>
+                </div>
+                <div class="invoice-total-row">
+                    <span th:text="#{staff.invoice.surcharge-total}"></span>
+                    <strong th:text="${#numbers.formatInteger(invoice.surchargeTotal, 1, 'POINT')} + ' ₫'"></strong>
+                </div>
+                <div class="invoice-total-row invoice-grand-total">
+                    <span th:text="#{staff.invoice.total}"></span>
+                    <strong th:text="${#numbers.formatInteger(invoice.total, 1, 'POINT')} + ' ₫'"></strong>
+                </div>
+                <div class="invoice-payment-heading" th:text="#{staff.invoice.payment-summary}"></div>
+                <div class="invoice-total-row">
+                    <span th:text="#{staff.invoice.deposit}"></span>
+                    <strong th:text="${#numbers.formatInteger(invoice.deposit, 1, 'POINT')} + ' ₫'"></strong>
+                </div>
+                <div class="invoice-total-row">
+                    <span th:text="#{staff.invoice.additional}"></span>
+                    <strong th:text="${#numbers.formatInteger(invoice.additionalPayments, 1, 'POINT')} + ' ₫'"></strong>
+                </div>
+                <div class="invoice-total-row" th:if="${invoice.refunds != 0}">
+                    <span th:text="#{staff.invoice.refunds}"></span>
+                    <strong th:text="${#numbers.formatInteger(invoice.refunds, 1, 'POINT')} + ' ₫'"></strong>
+                </div>
+                <div class="invoice-balance"
+                     th:classappend="${invoice.remaining == 0} ? 'invoice-balance--paid' : 'invoice-balance--due'">
+                    <span th:text="${invoice.remaining == 0 ? #messages.msg('staff.invoice.paid') : #messages.msg('staff.invoice.remaining')}"></span>
+                    <strong th:text="${#numbers.formatInteger(invoice.remaining, 1, 'POINT')} + ' ₫'"></strong>
+                </div>
+            </div>
+        </section>
+
+        <footer class="invoice-signatures">
+            <div>
+                <strong th:text="#{staff.invoice.guest-signature}"></strong>
+                <span th:text="#{staff.invoice.signature-note}"></span>
+            </div>
+            <div>
+                <strong th:text="#{staff.invoice.property-signature}"></strong>
+                <span th:text="#{staff.invoice.signature-note}"></span>
+            </div>
+        </footer>
+    </article>
+</main>
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

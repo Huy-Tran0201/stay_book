@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head(#{admin.seasons.form-title})}"></head>
+<body>
+<nav th:replace="~{layout/main :: header}"></nav>
+<main class="container py-4">
+    <div class="row justify-content-center"><div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm p-4">
+            <h1 class="h4 fw-bold mb-4" th:text="#{admin.seasons.form-title}"></h1>
+            <form method="post" th:action="@{/admin/seasons/save}" th:object="${form}" class="row g-3">
+                <input type="hidden" name="id" th:value="${id}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div th:if="${#fields.hasGlobalErrors()}" class="col-12 alert alert-danger">
+                    <div th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="roomTypeId" th:text="#{admin.seasons.room-type}"></label>
+                    <select class="form-select" id="roomTypeId" th:field="*{roomTypeId}" required>
+                        <option value="" th:text="#{admin.common.choose}"></option>
+                        <option th:each="roomType : ${roomTypes}" th:value="${roomType.id}"
+                                th:text="${roomType.name}"></option>
+                    </select>
+                    <div class="text-danger small" th:errors="*{roomTypeId}"></div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="name" th:text="#{admin.seasons.name}"></label>
+                    <input class="form-control" id="name" th:field="*{name}" maxlength="100" required>
+                    <div class="text-danger small" th:errors="*{name}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="fromDate" th:text="#{admin.seasons.from-date}"></label>
+                    <input class="form-control" type="date" id="fromDate" th:field="*{fromDate}" required>
+                    <div class="text-danger small" th:errors="*{fromDate}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="toDate" th:text="#{admin.seasons.to-date}"></label>
+                    <input class="form-control" type="date" id="toDate" th:field="*{toDate}" required>
+                    <div class="text-danger small" th:errors="*{toDate}"></div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="basePrice" th:text="#{admin.seasons.price}"></label>
+                    <input class="form-control" type="number" id="basePrice" th:field="*{basePrice}" min="1" required>
+                    <div class="text-danger small" th:errors="*{basePrice}"></div>
+                </div>
+                <div class="col-12 d-flex gap-2 pt-2">
+                    <button class="btn btn-primary" type="submit" th:text="#{admin.common.save}"></button>
+                    <a class="btn btn-outline-secondary" th:href="@{/admin/seasons}" th:text="#{admin.common.cancel}"></a>
+                </div>
+            </form>
+        </div>
+    </div></div>
+</main>
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

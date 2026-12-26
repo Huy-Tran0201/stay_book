@@ -143,7 +143,8 @@
             <div class="card p-4 border-0 shadow-sm" style="border: 1px solid var(--sb-border) !important;"
                  th:if="${booking.status.name() == 'PENDING_DEPOSIT' or booking.status.name() == 'AWAITING_CONFIRMATION' or booking.status.name() == 'CONFIRMED'}">
                 <h2 class="h5 fw-bold mb-2 text-danger">Hủy đặt phòng</h2>
-                <p class="small text-muted mb-3">Chính sách: Khách hủy trước 48 giờ so với giờ nhận phòng (14:00) được hoàn 100% tiền cọc.</p>
+                <p class="small text-muted mb-3"
+                   th:text="#{booking.policy.detail(${refundHours}, ${checkinTime})}"></p>
 
                 <div class="alert alert-warning border-0 p-3 small mb-3">
                     Số tiền dự kiến được hoàn:

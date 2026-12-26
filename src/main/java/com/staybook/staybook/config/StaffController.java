@@ -5,9 +5,11 @@ import com.staybook.staybook.payment.PaymentRepository;
 import com.staybook.staybook.payment.SurchargeRepository;
 import com.staybook.staybook.payment.PaymentService;
 import com.staybook.staybook.payment.PaymentMethod;
+import com.staybook.staybook.payment.InvoiceService;
 import com.staybook.staybook.room.RoomTypeRepository;
 import com.staybook.staybook.room.AvailabilityResult;
 import com.staybook.staybook.room.AvailabilityService;
+import com.staybook.staybook.room.RoomGridService;
 import com.staybook.staybook.pricing.PricingService;
 import com.staybook.staybook.setting.SettingRepository;
 import com.staybook.staybook.user.User;
@@ -51,13 +53,16 @@ public class StaffController {
     private final PricingService pricingService;
     private final SettingRepository settings;
     private final MessageSource messageSource;
+    private final RoomGridService roomGridService;
+    private final InvoiceService invoiceService;
 
     public StaffController(BookingRepository bookings, BookingNightRepository nights,
             BookingEventRepository events, RoomTypeRepository roomTypes,
             PaymentRepository payments, SurchargeRepository surcharges,
             PaymentService paymentService, BookingService bookingService,
             UserRepository users, Clock clock, AvailabilityService availabilityService,
-            PricingService pricingService, SettingRepository settings, MessageSource messageSource) {
+            PricingService pricingService, SettingRepository settings, MessageSource messageSource,
+            RoomGridService roomGridService, InvoiceService invoiceService) {
         this.bookings = bookings;
         this.nights = nights;
         this.events = events;
@@ -72,6 +77,28 @@ public class StaffController {
         this.pricingService = pricingService;
         this.settings = settings;
         this.messageSource = messageSource;
+        this.roomGridService = roomGridService;
+        this.invoiceService = invoiceService;
+    }
+
+    @GetMapping("/staff/room-grid")
+    public String roomGrid(@RequestParam(required = false) LocalDate from,
+            Authentication auth, Model model) {
+        LocalDate start = from == null ? LocalDate.now(clock) : from;
+        model.addAttribute("grid", roomGridService.load(start, currentUser(auth)));
+        return "staff/room-grid";
+    }
+
+    @GetMapping("/staff/bookings/{code}/invoice")
+    public String invoice(@PathVariable String code, Authentication auth, Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            model.addAttribute("invoice", invoiceService.load(code, currentUser(auth)));
+            return "staff/invoice";
+        } catch (BusinessException exception) {
+            redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+            return "redirect:/staff/bookings/" + code;
+        }
     }
 
     @GetMapping("/staff/today")

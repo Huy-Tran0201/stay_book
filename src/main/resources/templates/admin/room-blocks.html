@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head(#{admin.room-blocks.title})}"></head>
+<body>
+<nav th:replace="~{layout/main :: header}"></nav>
+<main class="container py-4">
+    <div th:replace="~{layout/main :: flash}"></div>
+    <h1 class="h3 fw-bold mb-1" th:text="#{admin.room-blocks.title}"></h1>
+    <p class="text-muted mb-4" th:text="#{admin.room-blocks.description}"></p>
+    <div class="card border-0 shadow-sm p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3" th:text="#{admin.room-blocks.add}"></h2>
+        <form method="post" th:action="@{/admin/room-blocks}" th:object="${form}" class="row g-3">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <div th:if="${#fields.hasGlobalErrors()}" class="col-12 alert alert-danger mb-0">
+                <div th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
+                <ul th:if="${affectedBookings}" class="mb-0 mt-2">
+                    <li th:each="booking : ${affectedBookings}"
+                        th:text="${booking.code + ' — ' + booking.guestName}"></li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="roomId" th:text="#{admin.room-blocks.room}"></label>
+                <select class="form-select" id="roomId" th:field="*{roomId}" required>
+                    <option value="" th:text="#{admin.common.choose}"></option>
+                    <option th:each="room : ${rooms}" th:value="${room.id}"
+                            th:text="${room.roomType.name + ' — ' + room.roomNumber}"></option>
+                </select>
+                <div class="text-danger small" th:errors="*{roomId}"></div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="fromDate" th:text="#{admin.room-blocks.from-date}"></label>
+                <input class="form-control" type="date" id="fromDate" th:field="*{fromDate}" required>
+                <div class="text-danger small" th:errors="*{fromDate}"></div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="toDate" th:text="#{admin.room-blocks.to-date}"></label>
+                <input class="form-control" type="date" id="toDate" th:field="*{toDate}" required>
+                <div class="text-danger small" th:errors="*{toDate}"></div>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="reason" th:text="#{admin.room-blocks.reason}"></label>
+                <input class="form-control" id="reason" th:field="*{reason}" maxlength="255" required>
+                <div class="text-danger small" th:errors="*{reason}"></div>
+            </div>
+            <div class="col-12">
+                <button class="btn btn-primary" type="submit" th:text="#{admin.room-blocks.add}"></button>
+            </div>
+        </form>
+    </div>
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr>
+                    <th th:text="#{admin.room-blocks.room}"></th>
+                    <th th:text="#{admin.room-blocks.from-date}"></th>
+                    <th th:text="#{admin.room-blocks.to-date}"></th>
+                    <th th:text="#{admin.room-blocks.reason}"></th>
+                    <th class="text-end" th:text="#{admin.common.actions}"></th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="block : ${blocks}">
+                    <td th:text="${block.room.roomType.name + ' — ' + block.room.roomNumber}"></td>
+                    <td th:text="${block.fromDate}"></td>
+                    <td th:text="${block.toDate}"></td>
+                    <td th:text="${block.reason}"></td>
+                    <td class="text-end">
+                        <form method="post" th:action="@{/admin/room-blocks/{id}/delete(id=${block.id})}">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit"
+                                    th:text="#{admin.common.delete}"></button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(blocks)}">
+                    <td colspan="5" class="text-center text-muted py-5" th:text="#{admin.room-blocks.empty}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

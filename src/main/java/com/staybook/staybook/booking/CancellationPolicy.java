@@ -1,6 +1,7 @@
 package com.staybook.staybook.booking;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 public class CancellationPolicy {
 
@@ -10,11 +11,18 @@ public class CancellationPolicy {
 
     public long refundEligibleAmount(Booking booking, LocalDateTime cancelAt, long refundHours,
                                      long recordedDepositAmount) {
+        return refundEligibleAmount(booking, cancelAt, refundHours, recordedDepositAmount,
+            LocalTime.of(14, 0));
+    }
+
+    public long refundEligibleAmount(Booking booking, LocalDateTime cancelAt, long refundHours,
+                                     long recordedDepositAmount, LocalTime checkInTime) {
         if (booking == null || cancelAt == null || booking.getStatus() == BookingStatus.PENDING_DEPOSIT) {
             return 0;
         }
 
-        LocalDateTime checkInAt = booking.getCheckInDate().atTime(14, 0);
+        if (checkInTime == null) throw new IllegalArgumentException("Giờ nhận phòng không được để trống.");
+        LocalDateTime checkInAt = booking.getCheckInDate().atTime(checkInTime);
         LocalDateTime refundDeadline = checkInAt.minusHours(refundHours);
         if (!cancelAt.isAfter(refundDeadline)) {
             return Math.max(0, recordedDepositAmount);

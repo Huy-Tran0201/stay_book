@@ -1,6 +1,7 @@
 package com.staybook.staybook.room;
 
 import com.staybook.staybook.booking.BookingStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
@@ -9,6 +10,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface RoomRepository extends JpaRepository<Room, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Room r where r.id = :id")
+    Optional<Room> findByIdForUpdate(@Param("id") Long id);
+
     @Override
     @EntityGraph(attributePaths = "roomType")
     Optional<Room> findById(Long id);

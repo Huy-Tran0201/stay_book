@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head(#{admin.settings.title})}"></head>
+<body>
+<nav th:replace="~{layout/main :: header}"></nav>
+<main class="container py-4">
+    <div th:replace="~{layout/main :: flash}"></div>
+    <div class="row justify-content-center"><div class="col-12 col-lg-9">
+        <div class="card border-0 shadow-sm p-4">
+            <h1 class="h3 fw-bold mb-4" th:text="#{admin.settings.title}"></h1>
+            <form method="post" th:action="@{/admin/settings}" th:object="${form}" class="row g-3">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div th:if="${#fields.hasGlobalErrors()}" class="col-12 alert alert-danger">
+                    <div th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
+                </div>
+                <h2 class="h5 mt-2" th:text="#{admin.settings.policy}"></h2>
+                <div class="col-md-4">
+                    <label class="form-label" for="depositPercent" th:text="#{admin.settings.deposit}"></label>
+                    <input class="form-control" type="number" id="depositPercent" th:field="*{depositPercent}" min="1" max="100" required>
+                    <div class="text-danger small" th:errors="*{depositPercent}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="holdMinutes" th:text="#{admin.settings.hold}"></label>
+                    <input class="form-control" type="number" id="holdMinutes" th:field="*{holdMinutes}" min="1" required>
+                    <div class="text-danger small" th:errors="*{holdMinutes}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="refundHours" th:text="#{admin.settings.refund}"></label>
+                    <input class="form-control" type="number" id="refundHours" th:field="*{refundHours}" min="0" required>
+                    <div class="text-danger small" th:errors="*{refundHours}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="checkinTime" th:text="#{admin.settings.checkin}"></label>
+                    <input class="form-control" type="time" id="checkinTime" th:field="*{checkinTime}" required>
+                    <div class="text-danger small" th:errors="*{checkinTime}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="checkoutTime" th:text="#{admin.settings.checkout}"></label>
+                    <input class="form-control" type="time" id="checkoutTime" th:field="*{checkoutTime}" required>
+                    <div class="text-danger small" th:errors="*{checkoutTime}"></div>
+                </div>
+                <h2 class="h5 mt-4" th:text="#{admin.settings.hotel}"></h2>
+                <div class="col-md-6">
+                    <label class="form-label" for="hotelName" th:text="#{admin.settings.hotel-name}"></label>
+                    <input class="form-control" id="hotelName" th:field="*{hotelName}" maxlength="100" required>
+                    <div class="text-danger small" th:errors="*{hotelName}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="hotelPhone" th:text="#{admin.settings.hotel-phone}"></label>
+                    <input class="form-control" id="hotelPhone" th:field="*{hotelPhone}" maxlength="20" required>
+                    <div class="text-danger small" th:errors="*{hotelPhone}"></div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="hotelAddress" th:text="#{admin.settings.hotel-address}"></label>
+                    <textarea class="form-control" id="hotelAddress" th:field="*{hotelAddress}" maxlength="500" rows="2" required></textarea>
+                    <div class="text-danger small" th:errors="*{hotelAddress}"></div>
+                </div>
+                <h2 class="h5 mt-4" th:text="#{admin.settings.bank}"></h2>
+                <div class="col-md-4">
+                    <label class="form-label" for="bankName" th:text="#{admin.settings.bank-name}"></label>
+                    <input class="form-control" id="bankName" th:field="*{bankName}" maxlength="100" required>
+                    <div class="text-danger small" th:errors="*{bankName}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="bankAccount" th:text="#{admin.settings.bank-account}"></label>
+                    <input class="form-control" id="bankAccount" th:field="*{bankAccount}" maxlength="100" required>
+                    <div class="text-danger small" th:errors="*{bankAccount}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="bankHolder" th:text="#{admin.settings.bank-holder}"></label>
+                    <input class="form-control" id="bankHolder" th:field="*{bankHolder}" maxlength="100" required>
+                    <div class="text-danger small" th:errors="*{bankHolder}"></div>
+                </div>
+                <div class="col-12 pt-3 border-top">
+                    <button class="btn btn-primary" type="submit" th:text="#{admin.common.save}"></button>
+                </div>
+            </form>
+        </div>
+    </div></div>
+</main>
+<footer th:replace="~{layout/main :: footer}"></footer>
+</body>
+</html>

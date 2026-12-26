@@ -29,11 +29,23 @@
                 <li class="nav-item" sec:authorize="hasAnyRole('STAFF','ADMIN')">
                     <a class="nav-link" th:href="@{/staff/today}">Bảng việc lễ tân</a>
                 </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('STAFF','ADMIN')">
+                    <a class="nav-link" th:href="@{/staff/room-grid}" th:text="#{staff.room-grid.title}"></a>
+                </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link" th:href="@{/admin/room-types}">Loại phòng</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                     <a class="nav-link" th:href="@{/admin/rooms}">Phòng</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/seasons}" th:text="#{admin.seasons.title}"></a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/room-blocks}" th:text="#{admin.room-blocks.title}"></a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin/settings}" th:text="#{admin.settings.title}"></a>
                 </li>
             </ul>
             <div class="d-flex align-items-center gap-2 pt-2 pt-lg-0">
