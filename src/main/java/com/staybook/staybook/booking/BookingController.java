@@ -147,22 +147,25 @@ public class BookingController {
     }
 
     private void populateBookingDetail(Model model, Booking booking, User user) {
+        var paymentList = payments.findByBookingIdOrderByRecordedAtAsc(booking.getId());
+        var surchargeList = surcharges.findByBookingIdOrderByRecordedAtAsc(booking.getId());
         model.addAttribute("booking", booking);
         model.addAttribute("nights", bookingNights.findByBookingIdOrderByDateAsc(booking.getId()));
-        model.addAttribute("payments", payments.findByBookingIdOrderByRecordedAtAsc(booking.getId()));
-        model.addAttribute("surcharges", surcharges.findByBookingIdOrderByRecordedAtAsc(booking.getId()));
+        model.addAttribute("payments", paymentList);
+        model.addAttribute("surcharges", surchargeList);
         model.addAttribute("refundPreview", bookingService.refundPreview(booking.getCode(), user));
         model.addAttribute("refundHours", settingInteger("refund.hours", 48));
         model.addAttribute("checkinTime", settingTime("checkin.time", LocalTime.of(14, 0)));
         model.addAttribute("holdExpiresAt", booking.getHoldExpiresAt());
-        long paid = payments.findByBookingIdOrderByRecordedAtAsc(booking.getId()).stream()
+        long paid = paymentList.stream()
             .mapToLong(payment -> switch (payment.getType()) {
                 case DEPOSIT, EXTRA_PAYMENT, ADJUSTMENT -> payment.getAmount();
                 case REFUND -> -payment.getAmount();
             }).sum();
-        long surchargeTotal = surcharges.findByBookingIdOrderByRecordedAtAsc(booking.getId()).stream()
+        long surchargeTotal = surchargeList.stream()
             .mapToLong(com.staybook.staybook.payment.Surcharge::getAmount).sum();
         model.addAttribute("paid", paid);
+        model.addAttribute("surchargeTotal", surchargeTotal);
         model.addAttribute("totalDue", booking.getTotalRoomAmount() + surchargeTotal);
         model.addAttribute("remaining", booking.getTotalRoomAmount() + surchargeTotal - paid);
         Review review = reviewService.findForBooking(booking.getId());

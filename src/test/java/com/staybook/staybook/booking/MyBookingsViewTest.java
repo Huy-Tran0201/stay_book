@@ -25,12 +25,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MyBookingsViewTest {
 
     private static final String GUEST_EMAIL = "mybooking-test@staybook.local";
+    private static final java.util.concurrent.atomic.AtomicInteger ROOM_SEQ = new java.util.concurrent.atomic.AtomicInteger(1);
 
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
     @Autowired private RoomTypeRepository roomTypeRepository;
     @Autowired private RoomRepository roomRepository;
     @Autowired private BookingRepository bookingRepository;
+    @Autowired private com.staybook.staybook.payment.SurchargeRepository surchargeRepository;
 
     private User guest;
     private RoomType roomType;
@@ -44,7 +46,7 @@ class MyBookingsViewTest {
         );
 
         roomType = roomTypeRepository.save(new RoomType("Deluxe View Test", 2, 700_000L, RoomTypeStatus.ACTIVE));
-        room = roomRepository.save(new Room("MV" + (System.nanoTime() % 10000), 1, roomType, RoomStatus.ACTIVE));
+        room = roomRepository.save(new Room("MV" + ROOM_SEQ.getAndIncrement(), 1, roomType, RoomStatus.ACTIVE));
     }
 
     @Test
@@ -83,5 +85,37 @@ class MyBookingsViewTest {
             .andExpect(content().string(containsString(booking.getCode())))
             .andExpect(content().string(containsString("Đặt phòng đã hết hạn giữ chỗ. Vui lòng đặt lại.")))
             .andExpect(content().string(containsString("Đặt lại")));
+    }
+
+    @Test
+    @WithMockUser(username = GUEST_EMAIL, roles = "GUEST")
+    @DisplayName("Chi tiết đặt phòng phía khách hiển thị tổng phụ phí và bảng kê phụ phí")
+    void bookingDetailShowsSurchargesForGuest() throws Exception {
+        Booking booking = new Booking(
+            "BK-SC-" + System.nanoTime() % 100000,
+            guest.getFullName(),
+            guest.getPhone(),
+            roomType,
+            room,
+            LocalDate.now(),
+            LocalDate.now().plusDays(2),
+            1_400_000L,
+            420_000L,
+            BookingStatus.CHECKED_IN,
+            BookingSource.GUEST_ONLINE,
+            LocalDateTime.now()
+        );
+        booking.setUser(guest);
+        booking.setGuestCount(2);
+        booking = bookingRepository.save(booking);
+        surchargeRepository.save(new com.staybook.staybook.payment.Surcharge(
+            booking, "Nước ngọt và snack", 60_000L, guest, LocalDateTime.now()));
+
+        mockMvc.perform(get("/my-bookings/" + booking.getCode()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Tổng phụ phí:")))
+            .andExpect(content().string(containsString("Bảng kê phụ phí")))
+            .andExpect(content().string(containsString("Nước ngọt và snack")))
+            .andExpect(content().string(containsString("60.000")));
     }
 }

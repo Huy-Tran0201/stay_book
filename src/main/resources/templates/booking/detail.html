@@ -55,8 +55,8 @@
                         Phòng <span th:text="${booking.room.roomNumber}"></span>
                     </dd>
 
-                    <dt class="col-sm-4 text-muted" th:if="${holdExpiresAt != null}">Hạn giữ chỗ:</dt>
-                    <dd class="col-sm-8 text-danger fw-semibold" th:if="${holdExpiresAt != null}"
+                    <dt class="col-sm-4 text-muted" th:if="${booking.status.name() == 'PENDING_DEPOSIT' and holdExpiresAt != null}">Hạn giữ chỗ:</dt>
+                    <dd class="col-sm-8 text-danger fw-semibold" th:if="${booking.status.name() == 'PENDING_DEPOSIT' and holdExpiresAt != null}"
                         th:text="${#temporals.format(holdExpiresAt, 'dd/MM/yyyy HH:mm')}"></dd>
                 </dl>
             </div>
@@ -154,6 +154,14 @@
                         <span class="text-muted small">Tổng tiền phòng:</span>
                         <strong class="text-dark" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(booking.totalRoomAmount)}"></strong>
                     </div>
+                    <div class="d-flex justify-content-between mb-2" th:if="${surchargeTotal > 0}">
+                        <span class="text-muted small">Tổng phụ phí:</span>
+                        <strong class="text-warning-emphasis" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(surchargeTotal)}"></strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2" th:if="${surchargeTotal > 0}">
+                        <span class="text-muted small">Tổng cộng (Phòng + Phụ phí):</span>
+                        <strong class="text-dark" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(totalDue)}"></strong>
+                    </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted small">Tiền cọc quy định:</span>
                         <strong class="text-dark" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(booking.depositAmount)}"></strong>
@@ -165,6 +173,29 @@
                     <div class="d-flex justify-content-between pt-2 border-top">
                         <span class="fw-semibold text-dark">Còn lại phải thu:</span>
                         <strong class="h5 mb-0 text-primary" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(remaining)}"></strong>
+                    </div>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(surcharges)}" class="mb-3">
+                    <h3 class="h6 fw-bold mb-2 text-dark">Bảng kê phụ phí</h3>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Phụ phí</th>
+                                    <th>Thời gian</th>
+                                    <th class="text-end">Số tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="surcharge : ${surcharges}">
+                                    <td class="small text-dark" th:text="${surcharge.name}"></td>
+                                    <td class="small text-muted" th:text="${#temporals.format(surcharge.recordedAt, 'dd/MM/yyyy HH:mm')}"></td>
+                                    <td class="text-end small fw-semibold text-danger"
+                                        th:text="'+' + ' ' + ${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(surcharge.amount)}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
