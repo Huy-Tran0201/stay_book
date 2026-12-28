@@ -86,7 +86,7 @@ public class EmailService {
                 new Object[] {token}, VIETNAMESE);
             enqueue(new EmailDelivery(null, "password reset", email, subject, body, false, "EMAIL", null));
         } catch (RuntimeException ex) {
-            log.error("Không thể chuẩn bị email đặt lại mật khẩu cho {}: {}", email, ex.getMessage(), ex);
+            log.error("Không thể chuẩn bị email đặt lại mật khẩu: {}", ex.getMessage(), ex);
         }
     }
 
@@ -158,9 +158,8 @@ public class EmailService {
         try {
             String content = data.bookingEmail() == null ? data.body() : render(data.bookingEmail());
             if (username.isBlank() || password.isBlank()) {
-                log.info("Email chưa cấu hình SMTP; gửi tới {} | {} | {}",
-                    data.to(), data.subject(), "EMAIL".equals(data.targetType())
-                        ? "Nội dung chứa mã đặt lại mật khẩu (đã ẩn)." : content);
+                log.info("Email chưa cấu hình SMTP; bỏ qua gửi [{}] {} | {}",
+                    data.targetType(), data.reference(), data.subject());
                 return;
             }
             var message = mailSender.createMimeMessage();

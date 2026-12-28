@@ -93,9 +93,7 @@ public class BookingController {
 
     @GetMapping("/booking/{code}/payment")
     public String payment(@PathVariable String code, Authentication auth, Model model) {
-        Booking booking = bookings.findByCode(code).orElseThrow(() -> new BusinessException("Không tìm thấy đặt phòng."));
-        if (booking.getUser() == null || !booking.getUser().getEmail().equals(currentUser(auth).getEmail()))
-            throw new BusinessException("Bạn không có quyền với đặt phòng này.");
+        Booking booking = bookingService.findOwnedBooking(code, currentUser(auth));
         model.addAttribute("booking", booking);
         String bankName = setting("bank.name", "");
         String account = setting("bank.account", "");
@@ -223,14 +221,6 @@ public class BookingController {
             populateBookingDetail(model, bookingService.findOwnedBooking(code, currentUser(auth)), currentUser(auth));
             return "booking/detail";
         }
-    }
-
-    private Booking ownedBooking(String code, User user) {
-        Booking booking = bookings.findByCode(code)
-            .orElseThrow(() -> new BusinessException("Không tìm thấy đặt phòng."));
-        if (booking.getUser() == null || !booking.getUser().getId().equals(user.getId()))
-            throw new BusinessException("Không tìm thấy đặt phòng.");
-        return booking;
     }
 
     private User currentUser(Authentication auth) {

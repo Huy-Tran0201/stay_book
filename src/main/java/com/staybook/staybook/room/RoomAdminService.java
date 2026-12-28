@@ -5,6 +5,7 @@ import com.staybook.staybook.common.exception.*;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,6 +31,7 @@ public class RoomAdminService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public RoomType saveRoomType(Long id, RoomTypeForm form, MultipartFile[] images) {
         RoomType entity = id == null ? new RoomType(form.getName(), form.getMaxGuests(), form.getBasePrice(), RoomTypeStatus.ACTIVE)
             : roomTypeRepository.findByIdForUpdate(id).orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
@@ -52,6 +54,7 @@ public class RoomAdminService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deactivateRoomType(Long id) {
         RoomType roomType = roomTypeRepository.findByIdForUpdate(id)
             .orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
@@ -59,6 +62,7 @@ public class RoomAdminService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public Room saveRoom(Long id, RoomForm form) {
         RoomType type = roomTypeRepository.findById(form.getRoomTypeId())
             .orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
@@ -75,6 +79,7 @@ public class RoomAdminService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void changeRoomStatus(Long id, RoomStatus status) {
         Room room = roomRepository.findById(id).orElseThrow(() -> new BusinessException("Không tìm thấy phòng."));
         changeRoomStatus(room, status);

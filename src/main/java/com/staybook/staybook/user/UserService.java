@@ -53,11 +53,15 @@ public class UserService implements UserDetailsService {
     @Transactional
     public void recordLoginFailure(String email) {
         repository.findByEmail(normalize(email)).ifPresent(user -> {
+            LocalDateTime now = LocalDateTime.now(clock);
+            if (user.getStatus() == UserStatus.LOCKED) return;
+            if (user.getStatus() == UserStatus.TEMP_LOCKED
+                    && user.getLockedUntil() != null && now.isBefore(user.getLockedUntil())) return;
             int failures = user.getFailedLoginCount() + 1;
             user.setFailedLoginCount(failures);
             if (failures >= MAX_FAILED_LOGINS) {
                 user.setStatus(UserStatus.TEMP_LOCKED);
-                user.setLockedUntil(LocalDateTime.now(clock).plusMinutes(15));
+                user.setLockedUntil(now.plusMinutes(15));
                 auditService.record(user, "ACCOUNT_TEMP_LOCKED", "Khóa tạm sau 5 lần đăng nhập sai");
             } else {
                 auditService.record(user, "LOGIN_FAILED", "Đăng nhập sai lần " + failures);

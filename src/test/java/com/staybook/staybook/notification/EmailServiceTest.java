@@ -14,6 +14,8 @@ import java.util.Properties;
 import java.util.concurrent.ScheduledFuture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.MessageSource;
@@ -40,7 +42,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class EmailServiceTest {
     @Mock JavaMailSender mailSender;
     @Mock TaskScheduler taskScheduler;
@@ -107,5 +109,38 @@ class EmailServiceTest {
             "select count(*) from delivery_test", Integer.class)).isEqualTo(1);
         verify(auditService).record(null, "EMAIL_DELIVERY_FAILED", "BOOKING", 7L,
             "Không gửi được email \"Thông báo\" (BK-TEST) sau 4 lần thử.");
+    }
+
+    @Test
+    void missingSmtpConfigDoesNotLogEmailOrBody(CapturedOutput output) {
+        Booking booking = mock(Booking.class);
+        when(booking.getGuestEmail()).thenReturn("secret-guest@test.local");
+        when(booking.getCode()).thenReturn("BK-LOGTEST");
+        when(booking.getId()).thenReturn(9L);
+        when(booking.getGuestName()).thenReturn("Nguyễn Văn Bí Mật");
+        when(booking.getCheckInDate()).thenReturn(LocalDate.of(2026, 12, 30));
+        when(booking.getCheckOutDate()).thenReturn(LocalDate.of(2027, 1, 2));
+        when(booking.getTotalRoomAmount()).thenReturn(1_500_000L);
+        when(settingRepository.findByKey(anyString())).thenReturn(Optional.empty());
+        when(messageSource.getMessage(anyString(), nullable(Object[].class), any(Locale.class)))
+            .thenReturn("Thông báo");
+        when(taskScheduler.schedule(any(Runnable.class), any(Instant.class)))
+            .thenAnswer(invocation -> {
+                invocation.<Runnable>getArgument(0).run();
+                return mock(ScheduledFuture.class);
+            });
+        ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/");
+        resolver.setSuffix(".html");
+        resolver.setTemplateMode(TemplateMode.HTML);
+        SpringTemplateEngine templateEngine = new SpringTemplateEngine();
+        templateEngine.setTemplateResolver(resolver);
+
+        EmailService service = new EmailService(mailSender, templateEngine, taskScheduler,
+            messageSource, settingRepository, auditService, "", "");
+        service.sendBookingReceived(booking);
+
+        assertThat(output.getOut()).contains("BK-LOGTEST")
+            .doesNotContain("secret-guest@test.local", "Nguyễn Văn Bí Mật");
     }
 }

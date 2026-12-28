@@ -27,6 +27,7 @@ public class PasswordResetService {
     }
     @Transactional
     public boolean reset(String raw, String password) {
+        if (raw == null || raw.isBlank() || password == null || password.length() < 8) return false;
         var token = tokens.findByTokenHash(hash(raw)).orElse(null);
         if (token == null || token.getUsedAt() != null || !LocalDateTime.now(clock).isBefore(token.getExpiresAt())) return false;
         token.getUser().setPasswordHash(encoder.encode(password)); token.markUsed(LocalDateTime.now(clock)); return true;
