@@ -106,7 +106,7 @@
                             <tr th:each="night : ${nights}">
                                 <td th:text="${#temporals.format(night.date, 'dd/MM/yyyy')}"></td>
                                 <td class="text-end fw-semibold text-dark"
-                                    th:text="${#numbers.formatDecimal(night.price, 1, 'POINT', 0, 'COMMA') + ' ₫'}"></td>
+                                    th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(night.price)}"></td>
                             </tr>
                         </tbody>
                     </table>
@@ -127,10 +127,14 @@
                         </thead>
                         <tbody>
                             <tr th:each="payment : ${payments}">
-                                <td><span class="badge-soft badge-soft-primary" th:text="${payment.type}"></span></td>
+                                <td>
+                                    <span class="badge-soft"
+                                          th:classappend="${payment.type.name() == 'REFUND' ? 'badge-soft-danger' : (payment.type.name() == 'DEPOSIT' ? 'badge-soft-primary' : 'badge-soft-success')}"
+                                          th:text="${payment.type.name() == 'DEPOSIT' ? 'Cọc' : (payment.type.name() == 'EXTRA_PAYMENT' ? 'Thanh toán' : (payment.type.name() == 'REFUND' ? 'Hoàn tiền' : 'Điều chỉnh'))}"></span>
+                                </td>
                                 <td class="small text-muted" th:text="${#temporals.format(payment.recordedAt, 'dd/MM/yyyy HH:mm')}"></td>
                                 <td class="text-end fw-semibold text-dark"
-                                    th:text="${#numbers.formatDecimal(payment.amount, 1, 'POINT', 0, 'COMMA') + ' ₫'}"></td>
+                                    th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(payment.amount)}"></td>
                             </tr>
                         </tbody>
                     </table>
@@ -148,19 +152,19 @@
                 <div class="p-3 bg-light rounded-3 mb-3">
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted small">Tổng tiền phòng:</span>
-                        <strong class="text-dark" th:text="${#numbers.formatDecimal(booking.totalRoomAmount, 1, 'POINT', 0, 'COMMA') + ' ₫'}"></strong>
+                        <strong class="text-dark" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(booking.totalRoomAmount)}"></strong>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted small">Tiền cọc quy định:</span>
-                        <strong class="text-dark" th:text="${#numbers.formatDecimal(booking.depositAmount, 1, 'POINT', 0, 'COMMA') + ' ₫'}"></strong>
+                        <strong class="text-dark" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(booking.depositAmount)}"></strong>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted small">Đã thanh toán:</span>
-                        <strong class="text-success" th:text="${#numbers.formatDecimal(paid, 1, 'POINT', 0, 'COMMA') + ' ₫'}"></strong>
+                        <strong class="text-success" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(paid)}"></strong>
                     </div>
                     <div class="d-flex justify-content-between pt-2 border-top">
                         <span class="fw-semibold text-dark">Còn lại phải thu:</span>
-                        <strong class="h5 mb-0 text-primary" th:text="${#numbers.formatDecimal(remaining, 1, 'POINT', 0, 'COMMA') + ' ₫'}"></strong>
+                        <strong class="h5 mb-0 text-primary" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(remaining)}"></strong>
                     </div>
                 </div>
 
@@ -180,16 +184,15 @@
 
                 <div class="alert alert-warning border-0 p-3 small mb-3">
                     Số tiền dự kiến được hoàn:
-                    <strong class="h6 d-block mt-1 text-dark" th:text="${#numbers.formatDecimal(refundPreview, 1, 'POINT', 0, 'COMMA') + ' ₫'}"></strong>
+                    <strong class="h6 d-block mt-1 text-dark" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(refundPreview)}"></strong>
                 </div>
 
                 <form th:action="@{/my-bookings/{code}/cancel(code=${booking.code})}" method="post"
-                      th:attr="data-confirm=#{booking.cancel.confirm}"
-                      onsubmit="return confirm(this.dataset.confirm)">
+                      th:attr="data-confirm=#{booking.cancel.confirm}">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                     <div class="mb-3">
-                        <label class="form-label small">Lý do hủy đặt phòng</label>
-                        <input class="form-control" name="reason" value="Khách yêu cầu hủy" maxlength="500">
+                        <label class="form-label small" for="cancelReason">Lý do hủy đặt phòng</label>
+                        <input class="form-control" id="cancelReason" name="reason" value="Khách yêu cầu hủy" maxlength="500">
                     </div>
                     <button class="btn btn-outline-danger w-100" type="submit">Xác nhận hủy đặt phòng</button>
                 </form>
@@ -203,7 +206,7 @@
                     Thời điểm hủy: <strong th:text="${#temporals.format(booking.cancelledAt, 'dd/MM/yyyy HH:mm')}"></strong>
                 </p>
                 <p class="small text-muted mb-2">
-                    Số tiền hoàn dự kiến: <strong th:text="${#numbers.formatDecimal(booking.refundEligibleAmount, 1, 'POINT', 0, 'COMMA') + ' ₫'}"></strong>
+                    Số tiền hoàn dự kiến: <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(booking.refundEligibleAmount)}"></strong>
                 </p>
                 <div th:if="${booking.refundCheckNeeded}" class="alert alert-warning border-0 p-2 small mb-0">
                     Lễ tân sẽ đối chiếu thông tin và xử lý hoàn tiền thủ công nếu đã nhận cọc.

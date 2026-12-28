@@ -20,27 +20,29 @@
     <div class="card p-3 mb-4 border-0 shadow-sm" style="border: 1px solid var(--sb-border) !important;">
         <form class="row g-2 align-items-end" method="get" th:action="@{/staff/bookings}">
             <div class="col-md-3">
-                <label class="form-label small">Từ khóa</label>
-                <input class="form-control" name="search" th:value="${search}" placeholder="Mã BK, tên hoặc SĐT">
+                <label class="form-label small" for="search">Từ khóa</label>
+                <input class="form-control" id="search" name="search" th:value="${search}" placeholder="Mã BK, tên hoặc SĐT">
             </div>
             <div class="col-md-2">
-                <label class="form-label small">Trạng thái</label>
-                <select class="form-select" name="status">
+                <label class="form-label small" for="status">Trạng thái</label>
+                <select class="form-select" id="status" name="status">
                     <option value="">Tất cả trạng thái</option>
-                    <option th:each="item : ${statuses}" th:value="${item}" th:text="${item}" th:selected="${item == selectedStatus}"></option>
+                    <option th:each="item : ${statuses}" th:value="${item}"
+                            th:text="#{${'admin.reports.status.' + item.name()}}"
+                            th:selected="${item == selectedStatus}"></option>
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small">Từ ngày</label>
-                <input class="form-control" type="date" name="checkIn" th:value="${checkIn}">
+                <label class="form-label small" for="checkIn">Từ ngày</label>
+                <input class="form-control" id="checkIn" type="date" name="checkIn" th:value="${checkIn}">
             </div>
             <div class="col-md-2">
-                <label class="form-label small">Đến ngày</label>
-                <input class="form-control" type="date" name="checkOut" th:value="${checkOut}">
+                <label class="form-label small" for="checkOut">Đến ngày</label>
+                <input class="form-control" id="checkOut" type="date" name="checkOut" th:value="${checkOut}">
             </div>
             <div class="col-md-2">
-                <label class="form-label small">Loại phòng</label>
-                <select class="form-select" name="roomTypeId">
+                <label class="form-label small" for="roomTypeId">Loại phòng</label>
+                <select class="form-select" id="roomTypeId" name="roomTypeId">
                     <option value="">Tất cả</option>
                     <option th:each="type : ${roomTypes}" th:value="${type.id}" th:text="${type.name}" th:selected="${type.id == roomTypeId}"></option>
                 </select>

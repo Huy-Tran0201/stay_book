@@ -17,12 +17,12 @@
                     <div class="sb-step-circle">✓</div>
                     <span class="sb-step-label">Thông tin</span>
                 </li>
-                <li class="sb-step-item active">
-                    <div class="sb-step-circle">3</div>
+                <li class="sb-step-item" th:classappend="${booking.status.name() == 'AWAITING_CONFIRMATION' or booking.status.name() == 'CONFIRMED'} ? 'completed' : 'active'">
+                    <div class="sb-step-circle" th:text="${booking.status.name() == 'AWAITING_CONFIRMATION' or booking.status.name() == 'CONFIRMED'} ? '✓' : '3'">3</div>
                     <span class="sb-step-label">Chuyển cọc</span>
                 </li>
-                <li class="sb-step-item">
-                    <div class="sb-step-circle">4</div>
+                <li class="sb-step-item" th:classappend="${booking.status.name() == 'AWAITING_CONFIRMATION'} ? 'active' : (${booking.status.name() == 'CONFIRMED'} ? 'completed' : '')">
+                    <div class="sb-step-circle" th:text="${booking.status.name() == 'CONFIRMED'} ? '✓' : '4'">4</div>
                     <span class="sb-step-label">Hoàn tất</span>
                 </li>
             </ul>
@@ -79,9 +79,13 @@
                         <h2 class="h5 fw-bold text-dark mb-3">Thông tin chuyển cọc</h2>
 
                         <div class="p-3 bg-light rounded-3 mb-3">
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span th:text="${booking.roomType.name + ' · ' + #temporals.format(booking.checkInDate, 'dd/MM/yyyy') + ' → ' + #temporals.format(booking.checkOutDate, 'dd/MM/yyyy')}"></span>
+                                <strong class="text-dark" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(booking.totalRoomAmount)}"></strong>
+                            </div>
                             <span class="small text-muted d-block">Số tiền cọc cần chuyển:</span>
                             <strong class="h4 fw-bold text-primary mb-0 d-block mt-1"
-                                    th:text="${#numbers.formatInteger(booking.depositAmount, 1, 'POINT')} + ' ₫'"></strong>
+                                    th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(booking.depositAmount)}"></strong>
                         </div>
 
                         <dl class="row mb-0 small">

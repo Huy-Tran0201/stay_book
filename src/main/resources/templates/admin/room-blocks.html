@@ -60,11 +60,12 @@
                 <tbody>
                 <tr th:each="block : ${blocks}">
                     <td th:text="${block.room.roomType.name + ' — ' + block.room.roomNumber}"></td>
-                    <td th:text="${block.fromDate}"></td>
-                    <td th:text="${block.toDate}"></td>
+                    <td th:text="${#temporals.format(block.fromDate, 'dd/MM/yyyy')}"></td>
+                    <td th:text="${#temporals.format(block.toDate, 'dd/MM/yyyy')}"></td>
                     <td th:text="${block.reason}"></td>
                     <td class="text-end">
-                        <form method="post" th:action="@{/admin/room-blocks/{id}/delete(id=${block.id})}">
+                        <form method="post" th:action="@{/admin/room-blocks/{id}/delete(id=${block.id})}"
+                              data-confirm="Bạn chắc chắn muốn xóa lịch khóa phòng này? Phòng sẽ mở lại để nhận đặt trong khoảng ngày trên.">
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                             <button class="btn btn-sm btn-outline-danger" type="submit"
                                     th:text="#{admin.common.delete}"></button>
@@ -72,7 +73,10 @@
                     </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(blocks)}">
-                    <td colspan="5" class="text-center text-muted py-5" th:text="#{admin.room-blocks.empty}"></td>
+                    <td colspan="5" class="text-center text-muted py-5">
+                        <span th:text="#{admin.room-blocks.empty}"></span>
+                        <span class="d-block small mt-1">Sử dụng biểu mẫu "Thêm lịch khóa" ở trên để tạm ngừng nhận đặt cho một phòng.</span>
+                    </td>
                 </tr>
                 </tbody>
             </table>

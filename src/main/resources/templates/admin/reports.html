@@ -95,7 +95,7 @@
                         <td class="text-end" th:text="${day.occupiedRooms}"></td>
                         <td class="text-end" th:text="${day.availableRooms}"></td>
                         <td class="text-end" th:text="${day.occupancyPercent} + '%'"></td>
-                        <td class="text-end" th:text="${#numbers.formatDecimal(day.revenue, 1, 'POINT', 0, 'COMMA')} + ' ₫'"></td>
+                        <td class="text-end" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(day.revenue)}"></td>
                     </tr>
                     </tbody>
                 </table>
@@ -110,7 +110,7 @@
                     <tbody>
                     <tr th:each="month : ${report.monthlyMetrics}">
                         <th scope="row" th:text="${month.month}"></th>
-                        <td class="text-end" th:text="${#numbers.formatDecimal(month.revenue, 1, 'POINT', 0, 'COMMA')} + ' ₫'"></td>
+                        <td class="text-end" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(month.revenue)}"></td>
                     </tr>
                     </tbody>
                 </table>

@@ -12,10 +12,13 @@
                 Lịch trình và tác vụ cần xử lý ngày <strong class="text-dark" th:text="${#temporals.format(today, 'dd/MM/yyyy')}"></strong>
             </p>
         </div>
-        <a class="btn btn-primary btn-sm px-3 shadow-sm" th:href="@{/staff/bookings}">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            Tra cứu tất cả đặt phòng
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary btn-sm px-3 shadow-sm" th:href="@{/staff/bookings/new}" th:text="#{staff.booking.new.create}">Tạo đặt phòng hộ</a>
+            <a class="btn btn-outline-primary btn-sm px-3 shadow-sm" th:href="@{/staff/bookings}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                Tra cứu tất cả đặt phòng
+            </a>
+        </div>
     </div>
 
     <div th:replace="~{layout/main :: flash}"></div>
@@ -114,14 +117,19 @@
                         <span class="badge bg-light text-dark border px-2 py-1" th:text="'Phòng ' + ${booking.room.roomNumber}"></span>
                     </td>
                     <td class="small text-muted" th:text="${#temporals.format(booking.checkInDate, 'dd/MM')} + ' - ' + ${#temporals.format(booking.checkOutDate, 'dd/MM')}"></td>
-                    <td><span th:replace="~{fragments/status-badge :: statusBadge(${booking.status})}"></span></td>
+                    <td>
+                        <span th:replace="~{fragments/status-badge :: statusBadge(${booking.status})}"></span>
+                        <span th:if="${overdueCodes != null and overdueCodes.contains(booking.code)}"
+                              class="badge-soft badge-soft-danger ms-1">Quá 24h</span>
+                    </td>
                     <td class="text-end">
-                        <a class="btn btn-sm btn-outline-primary" th:href="@{/staff/bookings/{code}(code=${booking.code})}">Mở chi tiết</a>
+                        <a class="btn btn-outline-primary py-1 px-3" th:href="@{/staff/bookings/{code}(code=${booking.code})}">Mở chi tiết</a>
                     </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(bookings)}">
                     <td colspan="7" class="text-center text-muted py-4 small">
                         <em>Không có công việc cần xử lý trong mục này.</em>
+                        <a class="ms-1 text-decoration-none" th:href="@{/staff/bookings}">Xem tất cả đặt phòng</a>
                     </td>
                 </tr>
             </tbody>

@@ -5,6 +5,28 @@
 <nav th:replace="~{layout/main :: header}"></nav>
 
 <main class="container py-4">
+    <div class="row justify-content-center mb-3">
+        <div class="col-12 col-md-8">
+            <ul class="sb-steps mb-2">
+                <li class="sb-step-item active">
+                    <div class="sb-step-circle">1</div>
+                    <span class="sb-step-label">Chọn phòng</span>
+                </li>
+                <li class="sb-step-item">
+                    <div class="sb-step-circle">2</div>
+                    <span class="sb-step-label">Thông tin</span>
+                </li>
+                <li class="sb-step-item">
+                    <div class="sb-step-circle">3</div>
+                    <span class="sb-step-label">Chuyển cọc</span>
+                </li>
+                <li class="sb-step-item">
+                    <div class="sb-step-circle">4</div>
+                    <span class="sb-step-label">Hoàn tất</span>
+                </li>
+            </ul>
+        </div>
+    </div>
     <div class="row g-4">
         <!-- Main Content (Left) -->
         <div class="col-lg-8">
@@ -109,17 +131,17 @@
                 <div class="p-3 bg-light rounded-3 mb-3">
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted small" th:text="#{room-type.pricing.weekday}">Ngày thường:</span>
-                        <strong class="text-dark" th:text="${#numbers.formatInteger(pricing.weekdayPrice(), 3, 'POINT')} + ' ₫ / đêm'"></strong>
+                        <strong class="text-dark" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(pricing.weekdayPrice())} + ' / đêm'"></strong>
                     </div>
                     <div class="d-flex justify-content-between">
                         <span class="text-muted small" th:text="#{room-type.pricing.weekend}">Cuối tuần (T6, T7):</span>
-                        <strong class="text-primary" th:text="${#numbers.formatInteger(pricing.weekendPrice(), 3, 'POINT')} + ' ₫ / đêm'"></strong>
+                        <strong class="text-primary" th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(pricing.weekendPrice())} + ' / đêm'"></strong>
                     </div>
                 </div>
 
                 <div class="mb-3 small text-muted">
                     <span class="d-block mb-1">Thời gian chọn:</span>
-                    <strong class="text-dark" th:text="${checkIn} + ' → ' + ${checkOut}"></strong>
+                    <strong class="text-dark" th:text="${(checkIn != null ? #temporals.format(checkIn, 'dd/MM/yyyy') : '') + ' → ' + (checkOut != null ? #temporals.format(checkOut, 'dd/MM/yyyy') : '')}"></strong>
                     <span class="d-block mt-1" th:text="${guests} + ' khách'"></span>
                 </div>
 

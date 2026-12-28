@@ -95,7 +95,7 @@
                         </td>
                         <td><span class="invoice-item-tag" th:text="#{staff.invoice.room-charge}"></span></td>
                         <td class="text-end invoice-amount"
-                            th:text="${#numbers.formatInteger(night.price, 1, 'POINT')} + ' ₫'"></td>
+                            th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(night.price)}"></td>
                     </tr>
                     <tr th:each="item, row : ${invoice.surcharges}">
                         <td class="invoice-number-column"
@@ -107,7 +107,7 @@
                         <td><span class="invoice-item-tag invoice-item-tag--extra"
                                   th:text="#{staff.invoice.surcharge}"></span></td>
                         <td class="text-end invoice-amount"
-                            th:text="${#numbers.formatInteger(item.amount, 1, 'POINT')} + ' ₫'"></td>
+                            th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(item.amount)}"></td>
                     </tr>
                     <tr th:if="${invoice.nights.isEmpty() and invoice.surcharges.isEmpty()}">
                         <td colspan="4" class="invoice-empty" th:text="#{staff.invoice.no-items}"></td>
@@ -129,33 +129,33 @@
             <div class="invoice-totals">
                 <div class="invoice-total-row">
                     <span th:text="#{staff.invoice.room-total}"></span>
-                    <strong th:text="${#numbers.formatInteger(invoice.roomTotal, 1, 'POINT')} + ' ₫'"></strong>
+                    <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(invoice.roomTotal)}"></strong>
                 </div>
                 <div class="invoice-total-row">
                     <span th:text="#{staff.invoice.surcharge-total}"></span>
-                    <strong th:text="${#numbers.formatInteger(invoice.surchargeTotal, 1, 'POINT')} + ' ₫'"></strong>
+                    <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(invoice.surchargeTotal)}"></strong>
                 </div>
                 <div class="invoice-total-row invoice-grand-total">
                     <span th:text="#{staff.invoice.total}"></span>
-                    <strong th:text="${#numbers.formatInteger(invoice.total, 1, 'POINT')} + ' ₫'"></strong>
+                    <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(invoice.total)}"></strong>
                 </div>
                 <div class="invoice-payment-heading" th:text="#{staff.invoice.payment-summary}"></div>
                 <div class="invoice-total-row">
                     <span th:text="#{staff.invoice.deposit}"></span>
-                    <strong th:text="${#numbers.formatInteger(invoice.deposit, 1, 'POINT')} + ' ₫'"></strong>
+                    <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(invoice.deposit)}"></strong>
                 </div>
                 <div class="invoice-total-row">
                     <span th:text="#{staff.invoice.additional}"></span>
-                    <strong th:text="${#numbers.formatInteger(invoice.additionalPayments, 1, 'POINT')} + ' ₫'"></strong>
+                    <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(invoice.additionalPayments)}"></strong>
                 </div>
                 <div class="invoice-total-row" th:if="${invoice.refunds != 0}">
                     <span th:text="#{staff.invoice.refunds}"></span>
-                    <strong th:text="${#numbers.formatInteger(invoice.refunds, 1, 'POINT')} + ' ₫'"></strong>
+                    <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(invoice.refunds)}"></strong>
                 </div>
                 <div class="invoice-balance"
                      th:classappend="${invoice.remaining == 0} ? 'invoice-balance--paid' : 'invoice-balance--due'">
                     <span th:text="${invoice.remaining == 0 ? #messages.msg('staff.invoice.paid') : #messages.msg('staff.invoice.remaining')}"></span>
-                    <strong th:text="${#numbers.formatInteger(invoice.remaining, 1, 'POINT')} + ' ₫'"></strong>
+                    <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(invoice.remaining)}"></strong>
                 </div>
             </div>
         </section>

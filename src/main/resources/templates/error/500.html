@@ -10,7 +10,7 @@
             <div class="card p-5 border-0 shadow-sm" style="border: 1px solid var(--sb-border) !important;">
                 <div class="display-3 fw-bold text-danger mb-2">500</div>
                 <h1 class="h4 fw-bold text-dark mb-2">Đã xảy ra lỗi hệ thống</h1>
-                <p class="text-muted small mb-4">Hệ thống gặp sự cố trong quá trình xử lý yêu cầu của bạn. Vui lòng thử lại sau ít phút hoặc liên hệ quản trị viên.</p>
+                <p class="text-muted small mb-4" th:text="${message != null ? message : 'Hệ thống gặp sự cố trong quá trình xử lý yêu cầu của bạn. Vui lòng thử lại sau ít phút hoặc liên hệ quản trị viên.'}">Hệ thống gặp sự cố trong quá trình xử lý yêu cầu của bạn. Vui lòng thử lại sau ít phút hoặc liên hệ quản trị viên.</p>
                 <div>
                     <a class="btn btn-primary px-4" th:href="@{/}">Về trang chủ</a>
                 </div>

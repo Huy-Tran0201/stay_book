@@ -184,6 +184,13 @@ body {
 }
 .badge-soft-danger::before { background-color: #ef4444; }
 
+.badge-soft-danger-dark {
+    background-color: #991b1b;
+    color: #ffffff;
+    border-color: #7f1d1d;
+}
+.badge-soft-danger-dark::before { background-color: #fecaca; }
+
 .badge-soft-dark {
     background-color: #f8fafc;
     color: #0f172a;

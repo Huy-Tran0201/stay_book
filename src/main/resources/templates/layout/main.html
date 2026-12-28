@@ -78,7 +78,48 @@
         <div class="fw-semibold text-dark mb-1">StayBook Hospitality System</div>
         <small class="text-muted">Hệ thống quản lý đặt phòng trực tuyến & vận hành cơ sở lưu trú</small>
     </div>
+    <div class="modal fade" id="sbConfirmModal" tabindex="-1" aria-labelledby="sbConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                    <h2 class="modal-title h5 fw-bold mb-0" id="sbConfirmTitle">Xác nhận thao tác</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body text-secondary" id="sbConfirmMessage"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button type="button" class="btn btn-danger fw-semibold" id="sbConfirmOk">Xác nhận</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <script th:src="@{/webjars/bootstrap/5.3.8/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        (() => {
+            const modalEl = document.getElementById('sbConfirmModal');
+            if (!modalEl || !window.bootstrap) return;
+            const modal = new bootstrap.Modal(modalEl);
+            const messageEl = document.getElementById('sbConfirmMessage');
+            const okBtn = document.getElementById('sbConfirmOk');
+            let pendingForm = null;
+            document.addEventListener('submit', (event) => {
+                const form = event.target;
+                if (!(form instanceof HTMLFormElement) || !form.dataset.confirm || form.dataset.confirmed === 'true') return;
+                event.preventDefault();
+                pendingForm = form;
+                messageEl.textContent = form.dataset.confirm;
+                modal.show();
+            });
+            okBtn.addEventListener('click', () => {
+                if (!pendingForm) return;
+                const form = pendingForm;
+                pendingForm = null;
+                form.dataset.confirmed = 'true';
+                modal.hide();
+                form.submit();
+            });
+        })();
+    </script>
 </footer>
 </body>
 </html>

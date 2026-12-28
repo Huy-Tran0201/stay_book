@@ -47,7 +47,8 @@
                     <div class="col-md-6">
                         <label class="form-label" for="status">Trạng thái phòng</label>
                         <select class="form-select" id="status" th:field="*{status}">
-                            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"></option>
+                            <option th:each="s : ${statuses}" th:value="${s}"
+                                    th:text="${s.name() == 'ACTIVE' ? 'Hoạt động' : (s.name() == 'MAINTENANCE' ? 'Bảo trì' : 'Ngừng hoạt động')}"></option>
                         </select>
                     </div>
 

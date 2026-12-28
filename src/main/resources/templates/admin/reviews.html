@@ -40,7 +40,10 @@
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(reviews)}">
-                <td colspan="6" class="text-center text-muted py-4" th:text="#{admin.reviews.empty}"></td>
+                <td colspan="6" class="text-center text-muted py-4">
+                    <span th:text="#{admin.reviews.empty}"></span>
+                    <span class="d-block small mt-1">Nhận xét sẽ xuất hiện tại đây sau khi khách trả phòng và gửi đánh giá.</span>
+                </td>
             </tr>
             </tbody>
         </table>

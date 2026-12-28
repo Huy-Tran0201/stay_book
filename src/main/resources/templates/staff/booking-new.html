@@ -42,7 +42,7 @@
                        th:text="#{staff.booking.new.available(${result.availableRoomCount}, ${result.roomType.maxGuests})}"></p>
                     <p class="mb-2">
                         <span th:text="#{staff.booking.new.total}"></span>
-                        <strong th:text="${#numbers.formatInteger(result.totalPrice, 1, 'POINT')} + ' ₫'"></strong>
+                        <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(result.totalPrice)}"></strong>
                     </p>
                     <form method="get" th:action="@{/staff/bookings/new}">
                         <input type="hidden" name="checkIn" th:value="${form.checkInDate}">
@@ -123,21 +123,21 @@
             <div class="col-lg-5">
                 <section class="card border-0 shadow-sm p-4">
                     <h2 class="h5 fw-bold mb-3" th:text="${selectedRoomType.name}"></h2>
-                    <p class="text-muted small" th:text="#{staff.booking.new.stay(${form.checkInDate}, ${form.checkOutDate}, ${form.guestCount})}"></p>
+                    <p class="text-muted small" th:text="#{staff.booking.new.stay(${#temporals.format(form.checkInDate, 'dd/MM/yyyy')}, ${#temporals.format(form.checkOutDate, 'dd/MM/yyyy')}, ${form.guestCount})}"></p>
                     <ul class="list-group list-group-flush mb-3">
                         <li class="list-group-item d-flex justify-content-between px-0"
                             th:each="night : ${pricing.nights}">
-                            <span th:text="${night.date}"></span>
-                            <strong th:text="${#numbers.formatInteger(night.nightPrice, 1, 'POINT')} + ' ₫'"></strong>
+                            <span th:text="${#temporals.format(night.date, 'dd/MM/yyyy')}"></span>
+                            <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(night.nightPrice)}"></strong>
                         </li>
                     </ul>
                     <div class="d-flex justify-content-between">
                         <span th:text="#{staff.booking.new.total}"></span>
-                        <strong th:text="${#numbers.formatInteger(pricing.totalAmount, 1, 'POINT')} + ' ₫'"></strong>
+                        <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(pricing.totalAmount)}"></strong>
                     </div>
                     <div class="d-flex justify-content-between text-primary mt-2">
                         <span th:text="#{staff.booking.new.required-deposit}"></span>
-                        <strong th:text="${#numbers.formatInteger(pricing.depositAmount, 1, 'POINT')} + ' ₫'"></strong>
+                        <strong th:text="${T(com.staybook.staybook.common.util.MoneyFormat).formatWithUnit(pricing.depositAmount)}"></strong>
                     </div>
                 </section>
             </div>
