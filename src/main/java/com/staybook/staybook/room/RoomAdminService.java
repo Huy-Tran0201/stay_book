@@ -2,6 +2,7 @@ package com.staybook.staybook.room;
 
 import com.staybook.staybook.booking.*;
 import com.staybook.staybook.common.exception.*;
+import com.staybook.staybook.review.ReviewRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.*;
@@ -19,15 +20,19 @@ public class RoomAdminService {
     private final AmenityRepository amenityRepository;
     private final RoomTypeImageRepository imageRepository;
     private final BookingRepository bookingRepository;
+    private final SeasonPriceRepository seasonPriceRepository;
+    private final ReviewRepository reviewRepository;
     private final ImageStorageService imageStorage;
     private final Clock clock;
 
     public RoomAdminService(RoomTypeRepository roomTypeRepository, RoomRepository roomRepository,
             AmenityRepository amenityRepository, RoomTypeImageRepository imageRepository,
-            BookingRepository bookingRepository, ImageStorageService imageStorage, Clock clock) {
+            BookingRepository bookingRepository, SeasonPriceRepository seasonPriceRepository,
+            ReviewRepository reviewRepository, ImageStorageService imageStorage, Clock clock) {
         this.roomTypeRepository = roomTypeRepository; this.roomRepository = roomRepository;
         this.amenityRepository = amenityRepository; this.imageRepository = imageRepository;
-        this.bookingRepository = bookingRepository; this.imageStorage = imageStorage; this.clock = clock;
+        this.bookingRepository = bookingRepository; this.seasonPriceRepository = seasonPriceRepository;
+        this.reviewRepository = reviewRepository; this.imageStorage = imageStorage; this.clock = clock;
     }
 
     @Transactional
@@ -41,7 +46,8 @@ public class RoomAdminService {
             form.getBasePrice(), form.getWeekendSurchargePercent(), amenities);
         entity = roomTypeRepository.save(entity);
         long existing = imageRepository.countByRoomTypeId(entity.getId());
-        int nextOrder = (int) existing + 1;
+        int nextOrder = imageRepository.findByRoomTypeIdOrderBySortOrder(entity.getId()).stream()
+            .mapToInt(RoomTypeImage::getSortOrder).max().orElse(0) + 1;
         if (images != null) {
             if (existing + Arrays.stream(images).filter(f -> f != null && !f.isEmpty()).count() > 5)
                 throw new BusinessException("Mỗi loại phòng chỉ được tối đa 5 ảnh.");
@@ -55,10 +61,80 @@ public class RoomAdminService {
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
+    public void addPresetRoomTypeImage(Long roomTypeId, String presetPath) {
+        Set<String> allowed = Set.of(
+            "/images/rooms/standard.jpg",
+            "/images/rooms/deluxe.jpg",
+            "/images/rooms/family.jpg",
+            "/images/rooms/suite.jpg"
+        );
+        if (!allowed.contains(presetPath)) throw new BusinessException("Ảnh mẫu không hợp lệ.");
+        RoomType roomType = roomTypeRepository.findByIdForUpdate(roomTypeId)
+            .orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
+        if (imageRepository.countByRoomTypeId(roomTypeId) >= 5) {
+            throw new BusinessException("Mỗi loại phòng chỉ được tối đa 5 ảnh.");
+        }
+        int nextOrder = imageRepository.findByRoomTypeIdOrderBySortOrder(roomTypeId).stream()
+            .mapToInt(RoomTypeImage::getSortOrder).max().orElse(0) + 1;
+        imageRepository.save(new RoomTypeImage(roomType, presetPath, nextOrder));
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public void deleteRoomTypeImage(Long roomTypeId, Long imageId) {
+        RoomTypeImage image = imageRepository.findById(imageId)
+            .filter(img -> img.getRoomType().getId().equals(roomTypeId))
+            .orElseThrow(() -> new BusinessException("Không tìm thấy ảnh loại phòng."));
+        String fileName = image.getFileName();
+        imageRepository.delete(image);
+        if (!fileName.startsWith("/")) {
+            try {
+                java.nio.file.Files.deleteIfExists(imageStorage.resolve(fileName));
+            } catch (java.io.IOException ignored) {
+                // Keep DB deletion committed even if the file was already removed from disk.
+            }
+        }
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deactivateRoomType(Long id) {
         RoomType roomType = roomTypeRepository.findByIdForUpdate(id)
             .orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
         roomType.changeStatus(RoomTypeStatus.INACTIVE);
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public void activateRoomType(Long id) {
+        RoomType roomType = roomTypeRepository.findByIdForUpdate(id)
+            .orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
+        roomType.changeStatus(RoomTypeStatus.ACTIVE);
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public void deleteRoomType(Long id) {
+        RoomType roomType = roomTypeRepository.findByIdForUpdate(id)
+            .orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
+        if (roomRepository.existsByRoomTypeId(id)
+                || bookingRepository.existsByRoomTypeId(id)
+                || seasonPriceRepository.existsByRoomTypeId(id)
+                || reviewRepository.existsByRoomTypeId(id)) {
+            throw new BusinessException("Không thể xóa loại phòng đã có phòng, đặt phòng, mùa giá hoặc đánh giá. Hãy ngừng hoạt động thay thế.");
+        }
+        List<RoomTypeImage> images = imageRepository.findByRoomTypeIdOrderBySortOrder(id);
+        imageRepository.deleteAll(images);
+        for (RoomTypeImage image : images) {
+            if (!image.getFileName().startsWith("/")) {
+                try {
+                    java.nio.file.Files.deleteIfExists(imageStorage.resolve(image.getFileName()));
+                } catch (java.io.IOException ignored) {
+                    // Keep DB deletion committed even if the file was already removed from disk.
+                }
+            }
+        }
+        roomTypeRepository.delete(roomType);
     }
 
     @Transactional

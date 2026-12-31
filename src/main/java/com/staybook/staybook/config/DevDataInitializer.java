@@ -26,6 +26,8 @@ import com.staybook.staybook.room.Room;
 import com.staybook.staybook.room.RoomRepository;
 import com.staybook.staybook.room.RoomStatus;
 import com.staybook.staybook.room.RoomType;
+import com.staybook.staybook.room.RoomTypeImage;
+import com.staybook.staybook.room.RoomTypeImageRepository;
 import com.staybook.staybook.room.RoomTypeRepository;
 import com.staybook.staybook.room.RoomTypeStatus;
 import com.staybook.staybook.room.SeasonPrice;
@@ -61,6 +63,7 @@ public class DevDataInitializer {
             AmenityRepository amenityRepository,
             SettingRepository settingRepository,
             RoomTypeRepository roomTypeRepository,
+            RoomTypeImageRepository roomTypeImageRepository,
             RoomRepository roomRepository,
             SeasonPriceRepository seasonPriceRepository,
             BookingRepository bookingRepository,
@@ -81,6 +84,7 @@ public class DevDataInitializer {
             Map<String, Amenity> amenities = seedAmenities(amenityRepository);
             seedSettings(settingRepository);
             Map<String, RoomType> roomTypes = seedRoomTypes(roomTypeRepository, amenities);
+            seedRoomTypeImages(roomTypeImageRepository, roomTypes);
             Map<String, Room> rooms = seedRooms(roomRepository, roomTypes);
             seedSeasonPrice(seasonPriceRepository, roomTypes.get("Deluxe"), today);
 
@@ -167,16 +171,20 @@ public class DevDataInitializer {
         record TypeSeed(String name, String description, int maxGuests, int areaM2, String bedType,
                         long basePrice, List<String> amenityNames) {}
         List<TypeSeed> seeds = List.of(
-            new TypeSeed("Standard", "Phòng tiêu chuẩn gọn gàng, phù hợp khách công tác hoặc cặp đôi.",
-                2, 22, "1 giường đôi", 500_000L, List.of("Wi-Fi", "Điều hòa", "TV", "Tủ lạnh")),
-            new TypeSeed("Deluxe", "Phòng rộng rãi có ban công thoáng mát và ánh sáng tự nhiên.",
-                3, 30, "1 giường lớn + 1 giường phụ", 800_000L,
+            new TypeSeed("Standard",
+                "Phòng tiêu chuẩn ấm cúng với thiết kế tối giản, sàn gỗ ấm và cửa sổ đón sáng tự nhiên. Phù hợp khách công tác hoặc cặp đôi cần không gian yên tĩnh, đầy đủ tiện nghi.",
+                2, 22, "1 giường đôi Queen (1m6 × 2m)", 550_000L, List.of("Wi-Fi", "Điều hòa", "TV", "Tủ lạnh")),
+            new TypeSeed("Deluxe",
+                "Phòng rộng rãi nổi bật với nội thất mây tre đan và ban công riêng ngập tràn ánh sáng tự nhiên. Lựa chọn lý tưởng cho cặp đôi hoặc gia đình nhỏ muốn kỳ nghỉ thư thái.",
+                3, 30, "1 giường King (1m8 × 2m) + 1 giường phụ", 850_000L,
                 List.of("Wi-Fi", "Điều hòa", "TV", "Tủ lạnh", "Ban công", "Bữa sáng")),
-            new TypeSeed("Family", "Phòng gia đình rộng, tiện nghi cho nhóm 4–5 người.",
-                5, 42, "2 giường đôi", 1_200_000L,
+            new TypeSeed("Family",
+                "Không gian gia đình thoáng đãng gồm hai giường đôi rộng rãi, khu sinh hoạt thoải mái và ban công hướng vườn xanh mát. Đầy đủ tiện nghi cho nhóm 4–5 người lưu trú dài ngày.",
+                5, 42, "2 giường đôi lớn (1m6 × 2m)", 1_250_000L,
                 List.of("Wi-Fi", "Điều hòa", "TV", "Tủ lạnh", "Ban công", "Bữa sáng", "Chỗ đỗ xe")),
-            new TypeSeed("Suite", "Hạng phòng cao cấp có bồn tắm và không gian tiếp khách riêng.",
-                4, 52, "1 giường King + sofa bed", 1_800_000L,
+            new TypeSeed("Suite",
+                "Hạng phòng cao cấp nhất với khu tiếp khách riêng biệt, ban công rộng và bồn tắm nằm thư giãn sau vách kính đá sang trọng. Hoàn hảo cho kỳ nghỉ dưỡng riêng tư và đẳng cấp.",
+                4, 52, "1 giường King + sofa bed phòng khách", 1_800_000L,
                 List.of("Wi-Fi", "Điều hòa", "TV", "Tủ lạnh", "Bồn tắm", "Ban công", "Bữa sáng", "Chỗ đỗ xe"))
         );
 
@@ -200,6 +208,21 @@ public class DevDataInitializer {
             }
         }
         return existing;
+    }
+
+    private void seedRoomTypeImages(RoomTypeImageRepository repository, Map<String, RoomType> roomTypes) {
+        Map<String, String> defaults = Map.of(
+            "Standard", "/images/rooms/standard.jpg",
+            "Deluxe", "/images/rooms/deluxe.jpg",
+            "Family", "/images/rooms/family.jpg",
+            "Suite", "/images/rooms/suite.jpg"
+        );
+        defaults.forEach((name, path) -> {
+            RoomType rt = roomTypes.get(name);
+            if (rt != null && repository.countByRoomTypeId(rt.getId()) == 0) {
+                repository.save(new RoomTypeImage(rt, path, 1));
+            }
+        });
     }
 
     private Map<String, Room> seedRooms(RoomRepository repository, Map<String, RoomType> roomTypes) {

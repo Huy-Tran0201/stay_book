@@ -21,6 +21,8 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     Optional<Room> findById(Long id);
 
     boolean existsByRoomNumberIgnoreCase(String roomNumber);
+    boolean existsByRoomTypeId(Long roomTypeId);
+    long countByRoomTypeId(Long roomTypeId);
     @EntityGraph(attributePaths = "roomType")
     List<Room> findAllByOrderByRoomTypeNameAscRoomNumberAsc();
     @Query("""

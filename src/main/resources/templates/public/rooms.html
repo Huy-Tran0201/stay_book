@@ -90,7 +90,8 @@
                     </div>
                 </div>
 
-                <div class="col-12 text-end pt-2">
+                <div class="col-12 d-flex justify-content-end gap-2 pt-2">
+                    <a class="btn btn-outline-secondary px-3" th:href="@{/rooms}">Xóa bộ lọc</a>
                     <button class="btn btn-primary px-4" type="submit">Cập nhật kết quả</button>
                 </div>
             </form>
@@ -113,7 +114,7 @@
             <div class="card h-100 card-hover border-0 shadow-sm" style="border: 1px solid var(--sb-border) !important;">
                 <div class="position-relative">
                     <img class="room-card-img" th:if="${result.imageFileName}"
-                         th:src="@{'/uploads/' + ${result.imageFileName}}" th:alt="${result.roomType.name}">
+                         th:src="@{${#strings.startsWith(result.imageFileName, '/') ? result.imageFileName : '/uploads/' + result.imageFileName}}" th:alt="${result.roomType.name}">
                     <div class="room-card-img-placeholder" th:unless="${result.imageFileName}">
                         <span>StayBook Room</span>
                     </div>

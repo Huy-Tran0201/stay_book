@@ -5,61 +5,82 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' - StayBook'">StayBook</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <nav th:fragment="header" class="navbar navbar-expand-lg sb-navbar sticky-top">
     <div class="container">
-        <a class="navbar-brand" th:href="@{/}">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                <polyline points="9 22 9 12 15 12 15 22"></polyline>
-            </svg>
-            StayBook
+        <a class="navbar-brand text-nowrap" th:href="@{/}">
+            <span class="sb-brand-mark" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+            </span>
+            <span class="sb-brand-text">StayBook</span>
         </a>
         <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu"
                 aria-label="Mở menu"><span class="navbar-toggler-icon"></span></button>
         <div id="mainMenu" class="collapse navbar-collapse">
-            <ul class="navbar-nav me-auto ms-lg-3 gap-1">
-                <li class="nav-item"><a class="nav-link" th:href="@{/}">Trang chủ</a></li>
+            <ul class="navbar-nav me-auto ms-lg-4 gap-lg-1 align-items-lg-center">
+                <li class="nav-item">
+                    <a class="nav-link text-nowrap" th:href="@{/}">Trang chủ</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-nowrap" th:href="@{/rooms}">Tìm phòng</a>
+                </li>
                 <li class="nav-item" sec:authorize="hasRole('GUEST')">
-                    <a class="nav-link" th:href="@{/my-bookings}">Đặt phòng của tôi</a>
+                    <a class="nav-link text-nowrap" th:href="@{/my-bookings}">Đặt phòng của tôi</a>
+                </li>
+
+                <!-- Staff & Admin Operations -->
+                <li class="nav-item" sec:authorize="hasAnyRole('STAFF','ADMIN')">
+                    <a class="nav-link text-nowrap" th:href="@{/staff/today}">Bảng việc</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasAnyRole('STAFF','ADMIN')">
-                    <a class="nav-link" th:href="@{/staff/today}">Bảng việc lễ tân</a>
+                    <a class="nav-link text-nowrap" th:href="@{/staff/room-grid}">Sơ đồ phòng</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasAnyRole('STAFF','ADMIN')">
-                    <a class="nav-link" th:href="@{/staff/room-grid}" th:text="#{staff.room-grid.title}"></a>
+                    <a class="nav-link text-nowrap" th:href="@{/staff/bookings}">Đặt phòng</a>
                 </li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                    <a class="nav-link" th:href="@{/admin/room-types}">Loại phòng</a>
+
+                <!-- Admin Grouped Dropdowns -->
+                <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link dropdown-toggle text-nowrap" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Phòng &amp; giá
+                    </a>
+                    <ul class="dropdown-menu sb-dropdown">
+                        <li><a class="dropdown-item" th:href="@{/admin/room-types}">Loại phòng</a></li>
+                        <li><a class="dropdown-item" th:href="@{/admin/rooms}">Danh sách phòng</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" th:href="@{/admin/seasons}" th:text="#{admin.seasons.title}">Mùa giá</a></li>
+                        <li><a class="dropdown-item" th:href="@{/admin/room-blocks}" th:text="#{admin.room-blocks.title}">Khóa phòng</a></li>
+                    </ul>
                 </li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                    <a class="nav-link" th:href="@{/admin/rooms}">Phòng</a>
-                </li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                    <a class="nav-link" th:href="@{/admin/seasons}" th:text="#{admin.seasons.title}"></a>
-                </li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                    <a class="nav-link" th:href="@{/admin/room-blocks}" th:text="#{admin.room-blocks.title}"></a>
-                </li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                    <a class="nav-link" th:href="@{/admin/settings}" th:text="#{admin.settings.title}"></a>
-                </li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                    <a class="nav-link" th:href="@{/admin/reports}" th:text="#{admin.reports.title}"></a>
-                </li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                    <a class="nav-link" th:href="@{/admin/reviews}" th:text="#{admin.reviews.title}"></a>
+                <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link dropdown-toggle text-nowrap" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Quản trị
+                    </a>
+                    <ul class="dropdown-menu sb-dropdown">
+                        <li><a class="dropdown-item" th:href="@{/admin/reports}" th:text="#{admin.reports.title}">Báo cáo</a></li>
+                        <li><a class="dropdown-item" th:href="@{/admin/reviews}" th:text="#{admin.reviews.title}">Nhận xét</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" th:href="@{/admin/settings}" th:text="#{admin.settings.title}">Cài đặt</a></li>
+                    </ul>
                 </li>
             </ul>
-            <div class="d-flex align-items-center gap-2 pt-2 pt-lg-0">
-                <a class="btn btn-outline-primary btn-sm px-3" sec:authorize="!isAuthenticated()" th:href="@{/login}">Đăng nhập</a>
-                <a class="btn btn-outline-primary btn-sm px-3" sec:authorize="isAuthenticated()" th:href="@{/profile}">Hồ sơ</a>
+
+            <div class="d-flex align-items-center gap-2 pt-2 pt-lg-0 flex-shrink-0">
+                <a class="btn btn-outline-primary btn-sm px-3 text-nowrap" sec:authorize="!isAuthenticated()" th:href="@{/login}">Đăng nhập</a>
+                <a class="btn btn-primary btn-sm px-3 text-nowrap" sec:authorize="!isAuthenticated()" th:href="@{/register}">Đăng ký</a>
+                <a class="btn btn-nav-ghost btn-sm px-3 text-nowrap" sec:authorize="isAuthenticated()" th:href="@{/profile}">Hồ sơ</a>
                 <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="m-0">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <button class="btn btn-light btn-sm text-secondary px-3" type="submit">Đăng xuất</button>
+                    <button class="btn btn-nav-outline btn-sm px-3 text-nowrap" type="submit">Đăng xuất</button>
                 </form>
             </div>
         </div>
@@ -74,13 +95,20 @@
     </div>
 </div>
 <footer th:fragment="footer" class="sb-footer">
-    <div class="container text-center">
-        <div class="fw-semibold text-dark mb-1">StayBook Hospitality System</div>
-        <small class="text-muted">Hệ thống quản lý đặt phòng trực tuyến & vận hành cơ sở lưu trú</small>
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 text-center text-md-start">
+        <div>
+            <div class="sb-footer-brand">StayBook</div>
+            <small class="sb-footer-sub">Hệ thống đặt phòng trực tuyến &amp; vận hành cơ sở lưu trú</small>
+        </div>
+        <div class="d-flex gap-3 small">
+            <a class="sb-footer-link" th:href="@{/}">Trang chủ</a>
+            <a class="sb-footer-link" th:href="@{/rooms}">Danh sách phòng</a>
+            <a class="sb-footer-link" sec:authorize="!isAuthenticated()" th:href="@{/login}">Đăng nhập</a>
+        </div>
     </div>
     <div class="modal fade" id="sbConfirmModal" tabindex="-1" aria-labelledby="sbConfirmTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
+            <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header">
                     <h2 class="modal-title h5 fw-bold mb-0" id="sbConfirmTitle">Xác nhận thao tác</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -117,6 +145,18 @@
                 form.dataset.confirmed = 'true';
                 modal.hide();
                 form.submit();
+            });
+        })();
+        (() => {
+            const path = window.location.pathname;
+            document.querySelectorAll('.sb-navbar a.nav-link[href], .sb-navbar a.dropdown-item[href]').forEach((link) => {
+                const href = link.getAttribute('href');
+                if (!href || href === '#') return;
+                const matched = href === '/' ? path === '/' : (path === href || path.startsWith(href + '/'));
+                if (!matched) return;
+                link.classList.add('active');
+                const parentDropdown = link.closest('.dropdown');
+                if (parentDropdown) parentDropdown.querySelector('.dropdown-toggle')?.classList.add('active');
             });
         })();
     </script>

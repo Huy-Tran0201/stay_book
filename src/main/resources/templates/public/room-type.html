@@ -46,11 +46,11 @@
                 <div class="row g-2">
                     <div class="col-12" th:if="${images.size() > 0}">
                         <img class="img-fluid rounded-3 w-100 shadow-sm" style="max-height: 400px; object-fit: cover;"
-                             th:src="@{'/uploads/' + ${images[0].fileName}}" th:alt="${roomType.name}">
+                             th:src="@{${#strings.startsWith(images[0].fileName, '/') ? images[0].fileName : '/uploads/' + images[0].fileName}}" th:alt="${roomType.name}">
                     </div>
                     <div class="col-3" th:each="image, stat : ${images}" th:if="${stat.index > 0}">
                         <img class="img-fluid rounded-2 w-100 shadow-sm" style="height: 100px; object-fit: cover;"
-                             th:src="@{'/uploads/' + ${image.fileName}}" th:alt="${roomType.name}">
+                             th:src="@{${#strings.startsWith(image.fileName, '/') ? image.fileName : '/uploads/' + image.fileName}}" th:alt="${roomType.name}">
                     </div>
                 </div>
             </div>
@@ -145,10 +145,27 @@
                     <span class="d-block mt-1" th:text="${guests} + ' khách'"></span>
                 </div>
 
+                <div class="mb-3">
+                    <span class="badge-soft badge-soft-success" th:if="${roomTypeActive and availableCount > 0}">
+                        Còn <strong th:text="${availableCount}"></strong> phòng trống
+                    </span>
+                    <span class="badge-soft badge-soft-warning" th:if="${roomTypeActive and availableCount == 0}">
+                        Hết phòng trong khoảng ngày đã chọn
+                    </span>
+                    <span class="badge-soft badge-soft-secondary" th:if="${!roomTypeActive}">
+                        Loại phòng đang ngừng hoạt động
+                    </span>
+                </div>
+
                 <a class="btn btn-primary w-100 py-2 fw-semibold mb-2"
+                   th:if="${roomTypeActive and availableCount > 0}"
                    th:href="@{/booking/new(checkIn=${checkIn},checkOut=${checkOut},guests=${guests},roomTypeId=${roomType.id})}">
                     Tiến hành đặt phòng
                 </a>
+                <button class="btn btn-secondary w-100 py-2 fw-semibold mb-2" type="button" disabled
+                        th:unless="${roomTypeActive and availableCount > 0}">
+                    Tạm không khả dụng
+                </button>
                 
                 <a class="btn btn-outline-secondary w-100 btn-sm"
                    th:href="@{/rooms(checkIn=${checkIn},checkOut=${checkOut},guests=${guests},minPrice=${minPrice},maxPrice=${maxPrice},minCapacity=${minCapacity},amenity=${selectedAmenities},sort=${sort})}">

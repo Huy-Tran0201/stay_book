@@ -1,18 +1,23 @@
 package com.staybook.staybook.config;
 
-import com.staybook.staybook.common.exception.BusinessException;
+import com.staybook.staybook.booking.BookingStatus;
+import com.staybook.staybook.common.exception.ResourceNotFoundException;
 import com.staybook.staybook.pricing.PricingService;
 import com.staybook.staybook.room.Amenity;
 import com.staybook.staybook.room.AmenityRepository;
 import com.staybook.staybook.room.AvailabilityResult;
 import com.staybook.staybook.room.AvailabilityService;
+import com.staybook.staybook.room.RoomRepository;
 import com.staybook.staybook.room.RoomTypeImageRepository;
 import com.staybook.staybook.room.RoomTypeRepository;
+import com.staybook.staybook.room.RoomTypeStatus;
 import com.staybook.staybook.review.ReviewService;
 import com.staybook.staybook.setting.SettingRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -25,7 +30,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class HomeController {
+    private static final Set<BookingStatus> HELD_STATUSES = EnumSet.of(
+        BookingStatus.PENDING_DEPOSIT, BookingStatus.AWAITING_CONFIRMATION,
+        BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN);
+
     private final RoomTypeRepository roomTypeRepository;
+    private final RoomRepository roomRepository;
     private final PricingService pricingService;
     private final AvailabilityService availabilityService;
     private final AmenityRepository amenityRepository;
@@ -35,11 +45,13 @@ public class HomeController {
     private final MessageSource messageSource;
     private final ReviewService reviewService;
 
-    public HomeController(RoomTypeRepository roomTypeRepository, PricingService pricingService,
-            AvailabilityService availabilityService, AmenityRepository amenityRepository,
-            SettingRepository settingRepository, RoomTypeImageRepository imageRepository, Clock clock,
+    public HomeController(RoomTypeRepository roomTypeRepository, RoomRepository roomRepository,
+            PricingService pricingService, AvailabilityService availabilityService,
+            AmenityRepository amenityRepository, SettingRepository settingRepository,
+            RoomTypeImageRepository imageRepository, Clock clock,
             MessageSource messageSource, ReviewService reviewService) {
         this.roomTypeRepository = roomTypeRepository;
+        this.roomRepository = roomRepository;
         this.pricingService = pricingService;
         this.availabilityService = availabilityService;
         this.amenityRepository = amenityRepository;
@@ -53,9 +65,25 @@ public class HomeController {
     @GetMapping("/")
     public String home(Model model) {
         LocalDate today = LocalDate.now(clock);
+        LocalDate tomorrow = today.plusDays(1);
         model.addAttribute("checkIn", today);
-        model.addAttribute("checkOut", today.plusDays(1));
+        model.addAttribute("checkOut", tomorrow);
         model.addAttribute("guests", 1);
+
+        var availableCounts = availabilityService.findAvailable(today, tomorrow, 1).stream()
+            .collect(Collectors.toMap(r -> r.roomType().getId(), AvailabilityResult::availableRoomCount));
+        var featured = roomTypeRepository.findByStatusAndMaxGuestsGreaterThanEqualOrderByNameAsc(RoomTypeStatus.ACTIVE, 1)
+            .stream()
+            .filter(rt -> roomRepository.countByRoomTypeId(rt.getId()) > 0)
+            .toList();
+        var coverImages = new HashMap<Long, String>();
+        for (var rt : featured) {
+            var imgs = imageRepository.findByRoomTypeIdOrderBySortOrder(rt.getId());
+            if (!imgs.isEmpty()) coverImages.put(rt.getId(), imgs.get(0).getFileName());
+        }
+        model.addAttribute("featuredRoomTypes", featured);
+        model.addAttribute("coverImages", coverImages);
+        model.addAttribute("availableCounts", availableCounts);
         return "public/home";
     }
 
@@ -108,15 +136,23 @@ public class HomeController {
             @RequestParam(name = "amenity", required = false) Set<Long> amenityIds,
             @RequestParam(required = false, defaultValue = "priceAsc") String sort, Model model) {
         var roomType = roomTypeRepository.findById(id)
-            .orElseThrow(() -> new BusinessException("Không tìm thấy loại phòng."));
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại phòng."));
         model.addAttribute("roomType", roomType);
         model.addAttribute("pricing", pricingService.referencePrices(roomType));
         LocalDate today = LocalDate.now(clock);
-        model.addAttribute("checkIn", checkIn == null ? today : checkIn);
-        model.addAttribute("checkOut", checkOut == null ? today.plusDays(1) : checkOut);
-        model.addAttribute("guests", guests == null ? 1 : guests);
-        addSearchModel(model, checkIn == null ? today : checkIn, checkOut == null ? today.plusDays(1) : checkOut,
-            guests == null ? 1 : guests, minPrice, maxPrice, minCapacity, amenityIds, sort);
+        LocalDate effectiveCheckIn = checkIn == null ? today : checkIn;
+        LocalDate effectiveCheckOut = checkOut == null ? effectiveCheckIn.plusDays(1) : checkOut;
+        int effectiveGuests = guests == null ? 1 : guests;
+        boolean roomTypeActive = roomType.getStatus() == RoomTypeStatus.ACTIVE;
+        int availableCount = (roomTypeActive && effectiveCheckIn.isBefore(effectiveCheckOut))
+            ? roomRepository.findAvailableRooms(id, effectiveCheckIn, effectiveCheckOut, HELD_STATUSES).size()
+            : 0;
+        model.addAttribute("roomTypeActive", roomTypeActive);
+        model.addAttribute("availableCount", availableCount);
+        model.addAttribute("checkIn", effectiveCheckIn);
+        model.addAttribute("checkOut", effectiveCheckOut);
+        model.addAttribute("guests", effectiveGuests);
+        addSearchModel(model, effectiveCheckIn, effectiveCheckOut, effectiveGuests, minPrice, maxPrice, minCapacity, amenityIds, sort);
         var settings = settingRepository.findAll().stream()
             .collect(Collectors.toMap(setting -> setting.getKey(), setting -> setting.getValue(),
                 (first, ignored) -> first));

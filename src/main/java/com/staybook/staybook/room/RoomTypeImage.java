@@ -14,6 +14,7 @@ public class RoomTypeImage {
         this.roomType = roomType; this.fileName = fileName; this.sortOrder = sortOrder;
     }
     public Long getId() { return id; }
+    public RoomType getRoomType() { return roomType; }
     public String getFileName() { return fileName; }
     public int getSortOrder() { return sortOrder; }
 }

@@ -9,6 +9,7 @@ import java.util.Optional;
 
 public interface ReviewRepository extends JpaRepository<Review, Long> {
     boolean existsByBookingId(Long bookingId);
+    boolean existsByRoomTypeId(Long roomTypeId);
     Optional<Review> findByBookingId(Long bookingId);
 
     @EntityGraph(attributePaths = {"user", "roomType"})

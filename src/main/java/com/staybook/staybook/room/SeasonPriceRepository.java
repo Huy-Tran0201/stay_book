@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SeasonPriceRepository extends JpaRepository<SeasonPrice, Long> {
+    boolean existsByRoomTypeId(Long roomTypeId);
     @EntityGraph(attributePaths = "roomType")
     List<SeasonPrice> findAllByOrderByRoomTypeNameAscFromDateAsc();
 

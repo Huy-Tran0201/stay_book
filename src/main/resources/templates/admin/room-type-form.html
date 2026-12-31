@@ -5,6 +5,7 @@
 <nav th:replace="~{layout/main :: header}"></nav>
 
 <main class="container py-4">
+    <div th:replace="~{layout/main :: flash}"></div>
     <div class="row justify-content-center">
         <div class="col-12 col-lg-9">
             <div class="card p-4 p-md-4 border-0 shadow-sm" style="border: 1px solid var(--sb-border) !important;">
@@ -80,6 +81,45 @@
                         <a class="btn btn-outline-secondary px-3" th:href="@{/admin/room-types}">Hủy bỏ</a>
                     </div>
                 </form>
+
+                <div th:if="${id != null and existingImages != null and !#lists.isEmpty(existingImages)}" class="mt-4 pt-4 border-top">
+                    <h2 class="h6 fw-bold text-dark mb-3">Ảnh hiện có (<span th:text="${#lists.size(existingImages)}"></span>/5)</h2>
+                    <div class="row g-3">
+                        <div class="col-6 col-md-4" th:each="img : ${existingImages}">
+                            <div class="border rounded-3 overflow-hidden bg-light">
+                                <img class="w-100" style="height: 120px; object-fit: cover;"
+                                     th:src="@{${#strings.startsWith(img.fileName, '/') ? img.fileName : '/uploads/' + img.fileName}}"
+                                     th:alt="${form.name}">
+                                <div class="p-2 text-end bg-white border-top">
+                                    <form th:action="@{/admin/room-types/{id}/images/{imageId}/delete(id=${id},imageId=${img.id})}"
+                                          method="post" class="m-0"
+                                          data-confirm="Bạn chắc chắn muốn xóa ảnh này?">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                        <button class="btn btn-sm btn-outline-danger py-0 px-2" type="submit">Xóa ảnh</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${id != null}" class="mt-4 pt-4 border-top">
+                    <h2 class="h6 fw-bold text-dark mb-1">Chọn nhanh ảnh mẫu có sẵn</h2>
+                    <p class="small text-muted mb-3">Bấm để gắn nhanh ảnh chuẩn đúng hạng phòng (không cần tải lên lại).</p>
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3" th:each="preset : ${ {'/images/rooms/standard.jpg','/images/rooms/deluxe.jpg','/images/rooms/family.jpg','/images/rooms/suite.jpg'} }">
+                            <div class="border rounded-3 overflow-hidden bg-light h-100 d-flex flex-column">
+                                <img class="w-100" style="height: 86px; object-fit: cover;" th:src="@{${preset}}" alt="Ảnh mẫu">
+                                <form th:action="@{/admin/room-types/{id}/images/preset(id=${id})}" method="post" class="p-2 bg-white border-top mt-auto text-center">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="presetPath" th:value="${preset}">
+                                    <button class="btn btn-sm btn-outline-primary w-100 py-0 text-nowrap" type="submit"
+                                            th:text="${#strings.contains(preset, 'standard') ? 'Standard' : (#strings.contains(preset, 'deluxe') ? 'Deluxe' : (#strings.contains(preset, 'family') ? 'Family' : 'Suite'))}"></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

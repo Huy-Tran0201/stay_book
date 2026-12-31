@@ -22,7 +22,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/", "/rooms", "/room-types/**", "/login", "/register",
                     "/forgot-password", "/reset-password", "/error", "/error/**",
-                    "/css/**", "/js/**", "/images/**", "/webjars/**").permitAll()
+                    "/css/**", "/js/**", "/images/**", "/uploads/**", "/webjars/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/staff/**").hasAnyRole("STAFF", "ADMIN")
                 .anyRequest().authenticated())
